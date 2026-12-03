@@ -791,3 +791,31 @@ MAP_TRAVEL_REFUGE,"Travel: %s (refuge, free)"
 QUEST_REFUGE_TITLE,A roof in the West
 QUEST_REFUGE_DESC,"Fully restore a ruin (walls, frame, iron-bound roof) to make it a refuge. Levels 8 to 10."
 STAT_REFUGES,Refuges restored
+ITEM_ITEM_FINE_SADDLE,western saddle
+POST_SIGN,Trading Post
+ACTION_TRADE,Trade
+ACTION_DELIVER,Deliver
+ACTION_SELL_ONE,Sell 1
+ACTION_SELL_ALL,Sell all
+ACTION_BUY,Buy
+TRADE_TAB_ORDERS,Orders
+TRADE_TAB_SELL,Sell
+TRADE_TAB_BUY,Buy
+TRADE_MONEY,$%d
+TRADE_EACH,$%d each
+TRADE_ORDERS_HINT,Orders pay more than selling and change every day.
+TRADE_DONE,Delivered
+TRADE_OWNED,Owned
+TRADE_NOTHING_TO_SELL,"Nothing to sell yet: hunt, fish or harvest."
+TRADE_SADDLE_LOCKED,For good customers: orders %d/%d
+TRADE_SADDLE_HINT,Faster horse
+TOAST_TRADE_DELIVERED,Order delivered!
+TOAST_TRADE_SOLD,Sold: +$%d
+TOAST_TRADE_BOUGHT,Bought: %s
+TOAST_TRADE_MISSING,You don't have enough.
+TOAST_TRADE_NO_MONEY,Not enough dollars.
+TOAST_TRADE_LOCKED,Deliver more orders first.
+TOAST_TRADE_OWNED,You already own it.
+TOAST_TRADE_UNAVAILABLE,Unavailable.
+QUEST_TRADE_TITLE,First dollars
+QUEST_TRADE_DESC,Sell something at the trading post near the start.

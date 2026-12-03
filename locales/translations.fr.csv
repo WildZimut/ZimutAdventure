@@ -791,3 +791,31 @@ MAP_TRAVEL_REFUGE,"Voyager : %s (refuge, gratuit)"
 QUEST_REFUGE_TITLE,Un toit dans l'Ouest
 QUEST_REFUGE_DESC,"Restaurez entièrement une ruine (murs, charpente, toit ferré) pour en faire un refuge. Niveau 8 à 10."
 STAT_REFUGES,Refuges restaurés
+ITEM_ITEM_FINE_SADDLE,selle de l'Ouest
+POST_SIGN,Comptoir
+ACTION_TRADE,Commercer
+ACTION_DELIVER,Livrer
+ACTION_SELL_ONE,Vendre 1
+ACTION_SELL_ALL,Tout vendre
+ACTION_BUY,Acheter
+TRADE_TAB_ORDERS,Commandes
+TRADE_TAB_SELL,Vendre
+TRADE_TAB_BUY,Acheter
+TRADE_MONEY,%d $
+TRADE_EACH,%d $ pièce
+TRADE_ORDERS_HINT,Les commandes paient mieux que la vente et changent chaque jour.
+TRADE_DONE,Livrée
+TRADE_OWNED,Acquise
+TRADE_NOTHING_TO_SELL,"Rien à vendre pour le moment : chassez, pêchez ou récoltez."
+TRADE_SADDLE_LOCKED,Réservée aux bons clients : commandes %d/%d
+TRADE_SADDLE_HINT,Cheval plus rapide
+TOAST_TRADE_DELIVERED,Commande livrée !
+TOAST_TRADE_SOLD,Vendu : +%d $
+TOAST_TRADE_BOUGHT,Acheté : %s
+TOAST_TRADE_MISSING,Il en manque dans votre sac.
+TOAST_TRADE_NO_MONEY,Pas assez de dollars.
+TOAST_TRADE_LOCKED,Livrez d'abord plus de commandes.
+TOAST_TRADE_OWNED,Vous l'avez déjà.
+TOAST_TRADE_UNAVAILABLE,Indisponible.
+QUEST_TRADE_TITLE,Premiers dollars
+QUEST_TRADE_DESC,"Vendez quelque chose au comptoir, près du départ."

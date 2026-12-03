@@ -37,6 +37,7 @@ Ambience="*res://scripts/autoload/ambience.gd"
 PerformanceGuard="*res://scripts/autoload/performance_guard.gd"
 GameSettings="*res://scripts/autoload/game_settings.gd"
 RegionManager="*res://scripts/autoload/region_manager.gd"
+Trading="*res://scripts/autoload/trading.gd"
 
 [display]
 

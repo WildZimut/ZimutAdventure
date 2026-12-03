@@ -451,6 +451,7 @@ func _draw() -> void:
 	_draw_resources(to_map, rect)
 	_draw_sites(to_map, rect, font)
 	_draw_fog(rect)
+	_draw_trading_post(to_map, rect, font)
 	_draw_zone_labels(to_map, rect, font)
 	_draw_markers(to_map, rect, font)
 	_draw_player(to_map, rect)
@@ -520,6 +521,17 @@ func _draw_sites(to_map: Transform2D, rect: Rect2, font: Font) -> void:
 			var label := tr(String(site["name"]))
 			draw_string_outline(font, pos + Vector2(-60.0, -22.0), label, HORIZONTAL_ALIGNMENT_LEFT, 200, 20, 5, Color(0.08, 0.05, 0.03, 0.95))
 			draw_string(font, pos + Vector2(-60.0, -22.0), label, HORIZONTAL_ALIGNMENT_LEFT, 200, 20, COLORS["text"])
+
+## Le comptoir est connu dès le départ : carré doré marqué « $ », au-dessus du brouillard.
+func _draw_trading_post(to_map: Transform2D, rect: Rect2, font: Font) -> void:
+	for node in get_tree().get_nodes_in_group("trading_post"):
+		var at := (node as Node3D).global_position
+		var pos := to_map * Vector2(at.x, at.z)
+		if not rect.has_point(pos):
+			continue
+		draw_rect(Rect2(pos - Vector2(9, 9), Vector2(18, 18)), Color(0.08, 0.05, 0.03, 0.9))
+		draw_rect(Rect2(pos - Vector2(7, 7), Vector2(14, 14)), Color(1.0, 0.82, 0.25))
+		draw_string(font, pos + Vector2(-7, 6), "$", HORIZONTAL_ALIGNMENT_CENTER, 14, 16, Color(0.08, 0.05, 0.03))
 
 ## Nom des zones déjà visitées (leur point d'ancrage est sorti du brouillard).
 func _draw_zone_labels(to_map: Transform2D, rect: Rect2, font: Font) -> void:
