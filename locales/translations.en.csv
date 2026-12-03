@@ -819,3 +819,37 @@ TOAST_TRADE_OWNED,You already own it.
 TOAST_TRADE_UNAVAILABLE,Unavailable.
 QUEST_TRADE_TITLE,First dollars
 QUEST_TRADE_DESC,Sell something at the trading post near the start.
+SAVE_TITLE,Backup
+SAVE_FILE_SECTION,"File (keep it wherever you like, e.g. in Drive)"
+SAVE_CLOUD_SECTION,Google Drive
+SAVE_EXPORT,Export my games
+SAVE_IMPORT,Import a file
+SAVE_EXPORTED,Games exported.
+SAVE_FILE_ERROR,The file cannot be read or written.
+SAVE_RESTORE_CONFIRM,Replace the games on this device with the backup of %s (%s)?
+SAVE_RESTORED,Games restored.
+SAVE_CONFIRM,Confirm
+SAVE_CLOSE,Close
+CLOUD_SAVE_NOW,Upload to Drive
+CLOUD_RESTORE,Restore from Drive
+CLOUD_AUTO_ON,Automatic backup: on
+CLOUD_AUTO_OFF,Automatic backup: off
+CLOUD_UNLINK,Unlink Google account
+CLOUD_LINKED,Google account linked.
+CLOUD_NOT_LINKED,No account linked: the first upload will ask for a code.
+CLOUD_NOT_CONFIGURED,Google Drive is not set up in this version.
+CLOUD_LAST,Last upload: %s
+CLOUD_LAST_FAILED,"The last upload did not complete: tap ""Upload to Drive""."
+CLOUD_CODE_HINT,Open the Google page and enter this code:
+CLOUD_OPEN_PAGE,Copy the code and open the page
+CLOUD_WAITING,Waiting for your approval on Google…
+CLOUD_SAVED,Games uploaded to Google Drive.
+CLOUD_OFFLINE,Google cannot be reached (internet connection?).
+CLOUD_EXPIRED,Google sign-in expired: upload again to renew it.
+CLOUD_REFUSED,Google sign-in refused or expired.
+CLOUD_FAILED,Google Drive did not respond correctly.
+CLOUD_NO_BACKUP,No backup on this account.
+CLOUD_NOTHING,No game to back up.
+CLOUD_CONFLICT,Drive holds another version: nothing was uploaded.
+CLOUD_OVERWRITE_CONFIRM,Drive holds a version unknown to this device. Overwrite it with your local games?
+CLOUD_NEWER,"Drive holds another version of your games: use ""Restore from Drive"" to get it."

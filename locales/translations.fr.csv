@@ -819,3 +819,37 @@ TOAST_TRADE_OWNED,Vous l'avez déjà.
 TOAST_TRADE_UNAVAILABLE,Indisponible.
 QUEST_TRADE_TITLE,Premiers dollars
 QUEST_TRADE_DESC,"Vendez quelque chose au comptoir, près du départ."
+SAVE_TITLE,Sauvegarde
+SAVE_FILE_SECTION,"Fichier (à ranger où vous voulez, par exemple dans Drive)"
+SAVE_CLOUD_SECTION,Google Drive
+SAVE_EXPORT,Exporter mes parties
+SAVE_IMPORT,Importer un fichier
+SAVE_EXPORTED,Parties exportées.
+SAVE_FILE_ERROR,Fichier illisible ou impossible à écrire.
+SAVE_RESTORE_CONFIRM,Remplacer les parties de cet appareil par la sauvegarde du %s (%s) ?
+SAVE_RESTORED,Parties restaurées.
+SAVE_CONFIRM,Confirmer
+SAVE_CLOSE,Fermer
+CLOUD_SAVE_NOW,Envoyer sur Drive
+CLOUD_RESTORE,Restaurer depuis Drive
+CLOUD_AUTO_ON,Sauvegarde automatique : oui
+CLOUD_AUTO_OFF,Sauvegarde automatique : non
+CLOUD_UNLINK,Délier le compte Google
+CLOUD_LINKED,Compte Google relié.
+CLOUD_NOT_LINKED,Aucun compte relié : le premier envoi demandera un code.
+CLOUD_NOT_CONFIGURED,Google Drive n'est pas configuré dans cette version.
+CLOUD_LAST,Dernier envoi : %s
+CLOUD_LAST_FAILED,Le dernier envoi n'a pas abouti : touchez « Envoyer sur Drive ».
+CLOUD_CODE_HINT,Ouvrez la page Google et saisissez ce code :
+CLOUD_OPEN_PAGE,Copier le code et ouvrir la page
+CLOUD_WAITING,En attente de votre validation sur Google…
+CLOUD_SAVED,Parties envoyées sur Google Drive.
+CLOUD_OFFLINE,Google est injoignable (connexion Internet ?).
+CLOUD_EXPIRED,Connexion Google expirée : envoyez à nouveau pour la renouveler.
+CLOUD_REFUSED,Connexion Google refusée ou expirée.
+CLOUD_FAILED,Google Drive n'a pas répondu correctement.
+CLOUD_NO_BACKUP,Aucune sauvegarde sur ce compte.
+CLOUD_NOTHING,Aucune partie à sauvegarder.
+CLOUD_CONFLICT,Le Drive contient une autre version : rien n'a été envoyé.
+CLOUD_OVERWRITE_CONFIRM,Le Drive contient une version que cet appareil ne connaît pas. L'écraser avec vos parties locales ?
+CLOUD_NEWER,Le Drive contient une autre version de vos parties : « Restaurer depuis Drive » pour la récupérer.

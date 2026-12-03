@@ -13,6 +13,7 @@ var _list: VBoxContainer
 var _margin: MarginContainer
 var _confirm_layer: Control
 var _creator: CharacterCreator
+var _save_panel: SavePanel
 var _new_slot: int = 0
 ## Pour les tests : ne change pas de scène.
 var change_scene_enabled: bool = true
@@ -89,6 +90,10 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 12)
 	column.add_child(_list)
+	var saves := _button(tr("SAVE_TITLE"), false)
+	saves.name = "Saves"
+	saves.pressed.connect(func(): _save_panel.open())
+	column.add_child(saves)
 	_creator = CharacterCreator.new()
 	_creator.name = "CharacterCreator"
 	_creator.theme = theme
@@ -96,7 +101,21 @@ func _build() -> void:
 	_creator.allow_cancel = true
 	_creator.confirmed.connect(_on_new_character)
 	add_child(_creator)
+	_save_panel = SavePanel.new()
+	_save_panel.name = "SavePanel"
+	_save_panel.theme = theme
+	_save_panel.restored.connect(_refresh)
+	add_child(_save_panel)
 	_refresh()
+	_check_cloud()
+
+## Une version inconnue sur le Drive (autre appareil, réinstallation) : on le signale.
+func _check_cloud() -> void:
+	var cloud := get_tree().root.get_node_or_null("CloudSync")
+	if cloud == null or not await cloud.call("has_unknown_version"):
+		return
+	_save_panel.open()
+	_save_panel._on_status("CLOUD_NEWER")
 
 func _fit() -> void:
 	if _margin == null:

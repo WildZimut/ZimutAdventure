@@ -110,6 +110,9 @@ static func save_all(tree: SceneTree) -> void:
 static func return_to_menu(tree: SceneTree) -> void:
 	save_all(tree)
 	active_slot = 0
+	var cloud := tree.root.get_node_or_null("CloudSync")
+	if cloud != null:
+		cloud.call("auto_backup")
 	tree.paused = false
 	tree.change_scene_to_file(MENU_SCENE)
 

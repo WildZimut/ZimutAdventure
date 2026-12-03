@@ -19,6 +19,9 @@ export_presets.local.cfg
 # Imported translations
 locales/*.translation
 
+# Identifiants Google Drive (écrits par la CI)
+cloud_oauth.json
+
 # OS / editor files
 .DS_Store
 Thumbs.db
