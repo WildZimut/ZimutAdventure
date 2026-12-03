@@ -22,7 +22,7 @@ const WEIGHTS := {
 	"item_grain_seeds": 0.05, "item_raw_meat": 0.5, "item_cooked_meat": 0.4,
 	"item_fish": 0.5, "item_fish_big": 1.0, "item_grilled_fish": 0.4, "item_grilled_fish_big": 0.8,
 	"item_egg": 0.05, "item_boiled_egg": 0.05, "item_milk": 0.5, "item_bread": 0.3,
-	"item_soup": 0.5, "item_roast_vegetables": 0.3, "item_relic": 0.3, "arrow": 0.02,
+	"item_soup": 0.5, "item_roast_vegetables": 0.3, "item_relic": 0.3, "arrow": 0.02, "item_fine_saddle": 0.0,
 	"tool_stone_axe": 1.5, "tool_sickle": 0.8, "tool_hoe": 1.2, "tool_watering_can": 1.2,
 	"tool_hunting_bow": 0.8, "tool_fishing_rod": 0.8, "tool_knife": 0.3, "tool_pickaxe": 1.5,
 	"item_iron_ore": 1.0, "item_iron_ingot": 0.8, "building_furnace": 8.0,

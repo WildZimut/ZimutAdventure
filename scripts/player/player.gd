@@ -158,6 +158,8 @@ const MOUNT_SEAT_HEIGHT := 1.86
 ## Le bassin s'abaisse de 18 cm dans la pose « à cheval » (voir les modèles du personnage).
 const RIDE_HIP_DROP := 0.18
 const MOUNT_SPEED_MULTIPLIER := 1.7
+## Selle de l'Ouest (achetée au comptoir) : le cheval va plus vite.
+const SADDLE_SPEED_FACTOR := 1.15
 var _safe_timer: float = 0.0
 
 # Animation procédurale du personnage (vue 3ème personne).
@@ -954,6 +956,9 @@ func _physics_process(delta: float) -> void:
 		# Compétence Équitation : la monture va un peu plus vite.
 		var progression_mount := InteractionManager.get_progression()
 		var mount_factor := MOUNT_SPEED_MULTIPLIER
+		var bag := InteractionManager.get_inventory()
+		if bag != null and bool(bag.call("has_item", "item_fine_saddle", 1)):
+			mount_factor *= SADDLE_SPEED_FACTOR
 		if progression_mount != null:
 			mount_factor *= float(progression_mount.call("equitation_speed_factor"))
 		top_speed *= mount_factor

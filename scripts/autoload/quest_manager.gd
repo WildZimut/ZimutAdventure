@@ -377,6 +377,14 @@ const QUESTS := {
 		"requires": "quest_hunter",
 		"reward": {"item_wood": 2},
 	},
+	"quest_trade": {
+		"title": "QUEST_TRADE_TITLE",
+		"description": "QUEST_TRADE_DESC",
+		"goal_item": "stat_sales",
+		"goal_count": 1,
+		"requires": "quest_lumberjack",
+		"reward": {"item_grain_seeds": 3},
+	},
 	"quest_cooked_meal": {
 		"title": "QUEST_COOKED_MEAL_TITLE",
 		"description": "QUEST_COOKED_MEAL_DESC",

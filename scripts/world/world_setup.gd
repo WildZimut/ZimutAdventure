@@ -93,6 +93,7 @@ func _place_interaction_props(root: Node) -> void:
 	# PNJ au départ : le trappeur (dialogue + quête), tourné vers le joueur.
 	# En différé : le parent est encore en cours de setup dans _ready.
 	_place_npc.call_deferred(root, landscape, base)
+	_place_trading_post.call_deferred(root, landscape, base)
 
 ## Pose le PNJ du départ sur le sol, face au joueur.
 func _place_npc(root: Node, landscape: Node3D, base: Vector3) -> void:
@@ -101,6 +102,47 @@ func _place_npc(root: Node, landscape: Node3D, base: Vector3) -> void:
 	var npc_pos := base + Vector3(-3.0, 0.0, 6.0)
 	npc.global_position = Vector3(npc_pos.x, landscape.terrain_height_at(npc_pos.x, npc_pos.z), npc_pos.z)
 	npc.look_at(Vector3(base.x, npc.global_position.y, base.z), Vector3.UP)
+
+## Distances autour du départ essayées pour le comptoir.
+const POST_RADII := [16.0, 20.0, 24.0, 30.0]
+const POST_CLEARANCE := 8.0
+## Éléments fixes autour du départ que le comptoir ne doit pas recouvrir.
+const POST_NEIGHBOURS := ["Campfire", "Signpost", "WaterSource"]
+
+func _crowded(root: Node, at: Vector2, clearance: float) -> bool:
+	for node_name in POST_NEIGHBOURS:
+		var node := root.get_node_or_null(node_name) as Node3D
+		if node != null and Vector2(node.global_position.x, node.global_position.z).distance_to(at) < clearance:
+			return true
+	return false
+
+## Pose le comptoir près du départ, à l'endroit le plus plat et au sec, façade vers le départ.
+func _place_trading_post(root: Node, landscape: Node3D, base: Vector3) -> void:
+	var best := Vector2(base.x - 16.0, base.z - 6.0)
+	var best_spread := INF
+	for radius in POST_RADII:
+		for i in 16:
+			var angle := float(i) / 16.0 * TAU
+			var at := Vector2(base.x + cos(angle) * radius, base.z + sin(angle) * radius)
+			if landscape.has_method("is_water") and bool(landscape.call("is_water", at.x, at.y, 6.0)):
+				continue
+			if _crowded(root, at, POST_CLEARANCE):
+				continue
+			var low := INF
+			var high := -INF
+			for offset in [Vector2.ZERO, Vector2(2.5, 2.5), Vector2(-2.5, 2.5), Vector2(2.5, -2.5), Vector2(-2.5, -2.5)]:
+				var h: float = landscape.terrain_height_at(at.x + offset.x, at.y + offset.y)
+				low = minf(low, h)
+				high = maxf(high, h)
+			# À planéité égale, le plus proche du départ gagne.
+			var spread: float = high - low + float(radius) * 0.02
+			if spread < best_spread:
+				best_spread = spread
+				best = at
+	var post := TradingPost.create()
+	root.add_child(post)
+	post.global_position = Vector3(best.x, landscape.terrain_height_at(best.x, best.y), best.y)
+	post.rotation.y = atan2(base.x - best.x, base.z - best.y)
 
 ## Pose le joueur au sol à son point de départ (la scène le place en hauteur).
 func _place_player_on_ground(root: Node) -> void:

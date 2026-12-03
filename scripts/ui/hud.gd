@@ -175,6 +175,7 @@ func _ready() -> void:
 	_setup_character_panel()
 	_setup_chest_panel()
 	_setup_dialogue_panel()
+	_setup_trade_panel()
 	_setup_character_creator()
 	if _player != null:
 		joystick.moved.connect(_on_fixed_move)
@@ -193,6 +194,7 @@ var ranch_button: Button
 var character_button: Button
 var chest_panel: ChestPanel
 var dialogue_panel: DialoguePanel
+var trade_panel: TradePanel
 
 ## Fenêtre Personnage (vêtements portés, aperçu 3D) et son bouton dans la barre du bas.
 func _setup_character_panel() -> void:
@@ -222,6 +224,7 @@ func _setup_character_panel() -> void:
 
 ## Fenêtre Ranch (gestion des enclos) : bouton visible dès qu'un enclos existe.
 func open_ranch_panel(pen: Node3D = null) -> void:
+	_close_trade_panel()
 	for other: Control in [journal_panel, character_panel]:
 		if other != null and other.visible:
 			other.call("close")
@@ -243,6 +246,7 @@ func _setup_chest_panel() -> void:
 
 ## Ouvert par l'interaction « Ouvrir le coffre » : on ferme les autres panneaux plein écran.
 func open_chest_panel(chest: Node) -> void:
+	_close_trade_panel()
 	for other: Control in [journal_panel, map_panel, character_panel, ranch_panel]:
 		if other != null and other.visible:
 			other.call("close")
@@ -250,6 +254,7 @@ func open_chest_panel(chest: Node) -> void:
 		chest_panel.open(chest)
 
 func open_character_panel() -> void:
+	_close_trade_panel()
 	if journal_panel != null and journal_panel.visible:
 		journal_panel.close()
 	if ranch_panel != null and ranch_panel.visible:
@@ -264,11 +269,30 @@ func _setup_dialogue_panel() -> void:
 
 ## Ouvert par l'interaction « Parler » : on ferme les autres panneaux plein écran.
 func open_dialogue_panel(npc: Node) -> void:
+	_close_trade_panel()
 	for other: Control in [journal_panel, map_panel, character_panel, ranch_panel]:
 		if other != null and other.visible:
 			other.call("close")
 	if dialogue_panel != null:
 		dialogue_panel.open(npc)
+
+## Panneau du comptoir (commandes, vente, achat).
+func _setup_trade_panel() -> void:
+	trade_panel = TradePanel.new()
+	trade_panel.name = "TradePanel"
+	journal_panel.get_parent().add_child(trade_panel)
+
+## Ouvert par l'interaction « Commercer » : on ferme les autres panneaux plein écran.
+func open_trade_panel() -> void:
+	for other: Control in [journal_panel, map_panel, character_panel, ranch_panel, chest_panel, dialogue_panel]:
+		if other != null and other.visible:
+			other.call("close")
+	if trade_panel != null:
+		trade_panel.open()
+
+func _close_trade_panel() -> void:
+	if trade_panel != null and trade_panel.visible:
+		trade_panel.close()
 
 ## Bouton « Siffler » (barre du bas) : visible seulement si un cheval ou un chien apprivoisé existe.
 func _setup_whistle_button() -> void:
@@ -401,7 +425,8 @@ func _process(delta: float) -> void:
 			or (character_creator != null and character_creator.visible) \
 			or (character_panel != null and character_panel.visible) or (ranch_panel != null and ranch_panel.visible) \
 			or (chest_panel != null and chest_panel.visible) \
-			or (dialogue_panel != null and dialogue_panel.visible)
+			or (dialogue_panel != null and dialogue_panel.visible) \
+			or (trade_panel != null and trade_panel.visible)
 	if panel_open != _panels_open:
 		_panels_open = panel_open
 		_sync_mouse_mode()
@@ -493,6 +518,7 @@ func _on_journal_pressed() -> void:
 		journal_requested.emit()
 		return
 	if journal_panel != null:
+		_close_trade_panel()
 		if chest_panel != null and chest_panel.visible:
 			chest_panel.close()
 		if dialogue_panel != null and dialogue_panel.visible:
@@ -508,6 +534,7 @@ func _on_map_pressed() -> void:
 		map_requested.emit()
 		return
 	if map_panel != null:
+		_close_trade_panel()
 		if chest_panel != null and chest_panel.visible:
 			chest_panel.close()
 		if dialogue_panel != null and dialogue_panel.visible:
