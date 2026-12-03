@@ -217,6 +217,18 @@ jobs:
           sed -i 's|^keystore/release=.*|keystore/release=""|; s|^keystore/release_user=.*|keystore/release_user=""|; s|^keystore/release_password=.*|keystore/release_password=""|' export_presets.cfg
           grep '^keystore/release' export_presets.cfg || true
 
+      - name: Identifiants Google Drive (sauvegarde Cloud)
+        env:
+          GDRIVE_ID: ${{ secrets.ZIMUT_GDRIVE_CLIENT_ID }}
+          GDRIVE_SECRET: ${{ secrets.ZIMUT_GDRIVE_CLIENT_SECRET }}
+        run: |
+          if [ -n "$GDRIVE_ID" ] && [ -n "$GDRIVE_SECRET" ]; then
+            python3 -c 'import json,os; json.dump({"client_id": os.environ["GDRIVE_ID"].strip(), "client_secret": os.environ["GDRIVE_SECRET"].strip()}, open("cloud_oauth.json", "w"))'
+            echo "Identifiants Google Drive ajoutés."
+          else
+            echo "::warning::Secrets ZIMUT_GDRIVE_CLIENT_ID / ZIMUT_GDRIVE_CLIENT_SECRET absents : le jeu indiquera que Drive n'est pas configuré."
+          fi
+
       - name: Version affichée dans le jeu (menu de démarrage)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
