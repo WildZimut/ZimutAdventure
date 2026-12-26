@@ -853,3 +853,9 @@ CLOUD_NOTHING,No game to back up.
 CLOUD_CONFLICT,Drive holds another version: nothing was uploaded.
 CLOUD_OVERWRITE_CONFIRM,Drive holds a version unknown to this device. Overwrite it with your local games?
 CLOUD_NEWER,"Drive holds another version of your games: use ""Restore from Drive"" to get it."
+CAT_CARE,Care
+CRAFT_BANDAGE,Makeshift bandage
+ITEM_ITEM_BANDAGE,bandage
+ACTION_HEAL,Treat
+TOAST_TREATED,Treated: %s.
+TOAST_FALL,That landing hurt...

@@ -330,7 +330,15 @@ def _iron_arrows(d, u, fill, _):
         d.polygon([tip, ((150 + dx) * u, 70 * u), ((172 + dx) * u, 84 * u)], fill=fill)
 
 
+def _bandage(d, u, fill, _):
+    d.rounded_rectangle([52 * u, 84 * u, 204 * u, 172 * u], radius=32 * u, outline=fill, width=int(12 * u))
+    d.rounded_rectangle([76 * u, 108 * u, 180 * u, 148 * u], radius=14 * u, outline=fill, width=int(8 * u))
+    _line(d, [(128 * u, 104 * u), (128 * u, 152 * u)], 10 * u, fill)
+    _line(d, [(106 * u, 128 * u), (150 * u, 128 * u)], 10 * u, fill)
+
+
 ICONS = {
+    "item_bandage": _bandage,
     "item_berries": _berry,
     "item_stone": _stone,
     "item_wood": _wood,

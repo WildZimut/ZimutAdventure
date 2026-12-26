@@ -74,9 +74,6 @@ var _elapsed_save: float = 0.0
 
 func _ready() -> void:
 	_load()
-	var player := get_tree().get_first_node_in_group("player")
-	if player != null and player.has_signal("stamina_changed"):
-		_connect_player(player)
 	_reemit()
 	health_changed.emit(_health)
 
@@ -90,12 +87,6 @@ func reload_from_disk() -> void:
 	_load()
 	_reemit()
 	health_changed.emit(_health)
-
-func _connect_player(player: Node) -> void:
-	if player.has_method("is_sprinting"):
-		player.call_deferred("set_meta", "survival_bound", true)
-	if player.has_signal("stamina_changed"):
-		player.connect("stamina_changed", _on_stamina)
 
 func _process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
@@ -326,8 +317,21 @@ func drink(amount: float) -> void:
 	_reemit()
 	_save()
 
-func _on_stamina(_value: float, _exhausted: bool) -> void:
-	pass
+# --- Soins ---------------------------------------------------------------------------
+## Part de santé rendue par un objet médicinal (GDD §4.3 : bandages, plantes).
+
+const MEDICINE := {"item_bandage": 0.35}
+
+## Applique un soin du sac (bandage de fortune...). Renvoie true si l'objet a été utilisé.
+func treat(item_id: String) -> bool:
+	if not MEDICINE.has(item_id):
+		return false
+	var inventory := InteractionManager.get_inventory()
+	if inventory == null or not bool(inventory.call("remove_item", item_id, 1)):
+		return false
+	heal(float(MEDICINE[item_id]))
+	_save()
+	return true
 
 # --- Sauvegarde -------------------------------------------------------------------
 

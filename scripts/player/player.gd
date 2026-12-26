@@ -1098,8 +1098,33 @@ func _update_stamina(delta: float) -> void:
 func _track_landing(on_floor: bool) -> void:
 	if on_floor and not _was_on_floor and _prev_vy < -3.0:
 		_land_dip = -clampf(-_prev_vy * 0.012, 0.0, 0.14)
+		_apply_fall_damage(-_prev_vy)
 	_was_on_floor = on_floor
 	_prev_vy = velocity.y
+
+## Vitesse d'impact (m/s) au-delà de laquelle une chute blesse (GDD §4.3).
+const FALL_HURT_SPEED := 14.0
+## Dégâts (part de santé) par m/s au-delà du seuil, plafonnés.
+const FALL_DAMAGE_PER_SPEED := 0.04
+const FALL_MAX_DAMAGE := 0.5
+
+## Dégâts de chute pour une vitesse d'impact donnée (0 = indemne). Statique : testable.
+static func fall_damage(impact_speed: float) -> float:
+	if impact_speed <= FALL_HURT_SPEED:
+		return 0.0
+	return clampf((impact_speed - FALL_HURT_SPEED) * FALL_DAMAGE_PER_SPEED, 0.0, FALL_MAX_DAMAGE)
+
+## Une chute dure coûte de la santé (la cape en atténue une part) ; à cheval, c'est la monture qui chute.
+func _apply_fall_damage(impact_speed: float) -> void:
+	var damage := fall_damage(impact_speed)
+	if damage <= 0.0 or _mount != null:
+		return
+	var survival := InteractionManager.get_survival()
+	if survival == null or not survival.has_method("damage"):
+		return
+	if bool(survival.call("damage", damage)):
+		return  # Terrassé : le toast de défaite suffit.
+	_hud_toast(tr("TOAST_FALL"))
 
 # --- Rendu : bob de caméra, FOV, animation du personnage ------------------------
 
