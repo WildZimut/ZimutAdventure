@@ -859,3 +859,6 @@ ITEM_ITEM_BANDAGE,bandage
 ACTION_HEAL,Soigner
 TOAST_TREATED,Soigné : %s.
 TOAST_FALL,Cette chute fait mal...
+SETTING_SCENIC_HUD,HUD contemplation
+SETTING_SCENIC_MAP,Carte
+SETTING_REDUCED_MOTION,Réduire les mouvements de caméra

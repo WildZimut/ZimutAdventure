@@ -1158,9 +1158,11 @@ func _process(delta: float) -> void:
 			if progression_ride != null:
 				progression_ride.call("add_skill_xp", "equitation", 1)
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var settings := get_node_or_null("/root/GameSettings")
+	var comfort := settings != null and bool(settings.get("reduced_motion"))
 	if _view_mode == ViewMode.FIRST_PERSON:
-		_update_head_bob(delta, horizontal_speed)
-	var fov_target := _base_fov + (sprint_fov_boost if _sprinting and horizontal_speed > walk_speed else 0.0)
+		_update_head_bob(delta, horizontal_speed, comfort)
+	var fov_target := _base_fov + (sprint_fov_boost if not comfort and _sprinting and horizontal_speed > walk_speed else 0.0)
 	# Portrait (téléphone tenu vertical) : on compense le rétrécissement horizontal.
 	var vp := get_viewport().get_visible_rect().size
 	if vp.x < vp.y:
@@ -1185,13 +1187,13 @@ func _update_held_tool() -> void:
 	if axe_node != null:
 		axe_node.visible = equipped == "tool_stone_axe"
 
-func _update_head_bob(delta: float, horizontal_speed: float) -> void:
+func _update_head_bob(delta: float, horizontal_speed: float, comfort: bool = false) -> void:
 	_land_dip = move_toward(_land_dip, 0.0, delta * 0.6)
 	var grounded := is_on_floor()
-	var strength := clampf(horizontal_speed / sprint_speed, 0.0, 1.0) if (head_bob and grounded) else 0.0
+	var strength := clampf(horizontal_speed / sprint_speed, 0.0, 1.0) if (head_bob and grounded and not comfort) else 0.0
 	if strength > 0.0:
 		_bob_phase += delta * horizontal_speed * 2.1
-	var target_y := eye_height + _mount_lift + sin(_bob_phase * 2.0) * 0.032 * strength + _land_dip
+	var target_y := eye_height + _mount_lift + sin(_bob_phase * 2.0) * 0.032 * strength + (0.0 if comfort else _land_dip)
 	camera_pivot.position.y = lerpf(camera_pivot.position.y, target_y, 1.0 - exp(-22.0 * delta))
 
 ## Remplace le corps en boîtes par le personnage rigué s'il est disponible.
