@@ -164,8 +164,8 @@ func _apply() -> void:
 			environment.fog_light_color = (pal.get("fog_night", Color(0.12, 0.10, 0.26)).lerp(fog_day, day_factor) * season_tint).clamp()
 			environment.fog_light_color = environment.fog_light_color.lerp(Color(0.62, 0.66, 0.72) * lerp(0.25, 1.0, day_factor), weather_fog * 0.6)
 			environment.fog_light_energy = lerp(0.25, 0.65, day_factor)
-			environment.fog_density = lerp(0.0012, 0.0024, day_factor) + weather_fog * 0.004
-			environment.glow_enabled = true
+			environment.fog_density = lerp(0.0012, 0.0017, day_factor) + weather_fog * 0.004
+			# Activation du glow contrôlée par PerformanceGuard (ne pas le réactiver chaque frame).
 			environment.glow_intensity = lerp(0.6, 0.9, day_factor)
 			environment.glow_bloom = lerp(0.05, 0.15, day_factor)
 	_update_phase()

@@ -30,13 +30,16 @@
 [ext_resource type="Script" path="res://scripts/vfx/footprints.gd" id="21_footprints"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+resource_local_to_scene = true
 shader = ExtResource("22_sky")
 shader_parameter/cloud_texture = ExtResource("19_clouds")
 
 [sub_resource type="Sky" id="Sky_sky"]
+resource_local_to_scene = true
 sky_material = SubResource("ShaderMaterial_sky")
 
 [sub_resource type="Environment" id="Environment_sky"]
+resource_local_to_scene = true
 background_mode = 2
 sky = SubResource("Sky_sky")
 ambient_light_source = 2
@@ -94,6 +97,7 @@ directional_shadow_max_distance = 120.0
 
 [node name="Landscape" type="Node3D" parent="."]
 script = ExtResource("1_landscape")
+scenic_profile = "canada"
 
 [node name="Collectibles" type="Node3D" parent="."]
 script = ExtResource("3_spawner")
