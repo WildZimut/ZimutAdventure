@@ -514,7 +514,9 @@ func _rock_meshes(type: RockGenerator.RockType, glb_key: String) -> Array:
 func _plant_meshes(type: VegetationGenerator.PlantType, glb_key: String) -> Array:
 	var out: Array = []
 	if use_glb_props and not glb_key.is_empty():
-		var variants := GlbPropLibrary.get_variant_meshes(glb_key)
+		var manager := get_node_or_null("/root/RegionManager")
+		var region := String(manager.get("current_region")) if manager != null else "western"
+		var variants := GlbPropLibrary.get_variant_meshes(glb_key, region)
 		if not variants.is_empty():
 			out = variants
 	else:
@@ -665,12 +667,27 @@ func _random_ground_position(is_large_rock: bool, kind: String = "") -> Vector3:
 # --- Rivière : surface et points d'eau -------------------------------------------------------
 
 ## Ruban d'eau le long du tracé, disques des deux lacs, et point d'eau qui suit le joueur.
+## Reflets et sédiments distincts sans changer le lit ni les interactions.
+static func river_visual_profile(region: String) -> Dictionary:
+	match region:
+		"outback":
+			return {"deep_color": Color(0.18, 0.34, 0.29, 0.92), "shallow_color": Color(0.62, 0.48, 0.28, 0.63), "flow_speed": 0.7}
+		"canada":
+			return {"deep_color": Color(0.06, 0.33, 0.45, 0.9), "shallow_color": Color(0.32, 0.73, 0.77, 0.58), "flow_speed": 1.25}
+		_:
+			return {"deep_color": Color(0.09, 0.33, 0.46, 0.9), "shallow_color": Color(0.36, 0.66, 0.68, 0.55), "flow_speed": 1.1}
+
 func _build_river() -> void:
 	_river = Node3D.new()
 	_river.name = "River"
 	add_child(_river)
 	var material := ShaderMaterial.new()
 	material.shader = load("res://assets/landscapes/shaders/river_surface.gdshader")
+	var manager := get_node_or_null("/root/RegionManager")
+	var region := String(manager.get("current_region")) if manager != null else "western"
+	var profile := river_visual_profile(region)
+	for key in profile:
+		material.set_shader_parameter(key, profile[key])
 	var half := RIVER_HALF_WIDTH + 2.0
 	var vertices := PackedVector3Array()
 	var uvs := PackedVector2Array()

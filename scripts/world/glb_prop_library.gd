@@ -66,10 +66,19 @@ const DESERT_COLORS := {
 	"woodBarkDark": Color(0.4, 0.27, 0.17),
 }
 
+const REGION_COLORS := {
+	"outback": {"grass": Color(0.65, 0.43, 0.19), "dirt": Color(0.73, 0.30, 0.16),
+		"leafsDark": Color(0.30, 0.38, 0.22), "leafsGreen": Color(0.49, 0.54, 0.29),
+		"woodBarkDark": Color(0.44, 0.30, 0.23)},
+	"canada": {"grass": Color(0.34, 0.47, 0.32), "dirt": Color(0.42, 0.38, 0.32),
+		"leafsDark": Color(0.10, 0.25, 0.21), "leafsGreen": Color(0.21, 0.40, 0.30),
+		"woodBarkDark": Color(0.32, 0.23, 0.18)},
+}
+
 static var _mesh_cache: Dictionary = {}
 
 ## Matériau corrigé (copie) : couleur du désert ou couleur d'origine relue en sRGB, mat, non métallique.
-static func adapt_material(mat: Material, vertex_colors: bool = false) -> Material:
+static func adapt_material(mat: Material, vertex_colors: bool = false, region: String = "western") -> Material:
 	var std := mat as StandardMaterial3D
 	if std == null:
 		return mat
@@ -81,8 +90,9 @@ static func adapt_material(mat: Material, vertex_colors: bool = false) -> Materi
 		fixed.albedo_color = Color.WHITE
 	elif std.albedo_texture == null:
 		var key := String(std.resource_name)
-		if DESERT_COLORS.has(key):
-			fixed.albedo_color = DESERT_COLORS[key]
+		var palette: Dictionary = REGION_COLORS.get(region, DESERT_COLORS)
+		if palette.has(key):
+			fixed.albedo_color = palette[key]
 		else:
 			fixed.albedo_color = std.albedo_color.srgb_to_linear()
 	return fixed
@@ -97,15 +107,16 @@ static func has_prop(prop_id: String) -> bool:
 	return not get_paths(prop_id).is_empty()
 
 ## Un maillage (ArrayMesh, toutes surfaces fusionnées) par variante du prop.
-static func get_variant_meshes(prop_id: String) -> Array:
-	if _mesh_cache.has(prop_id):
-		return _mesh_cache[prop_id]
+static func get_variant_meshes(prop_id: String, region: String = "western") -> Array:
+	var cache_key := prop_id + ":" + region
+	if _mesh_cache.has(cache_key):
+		return _mesh_cache[cache_key]
 	var meshes: Array = []
 	for rel in get_paths(prop_id):
-		var mesh := _load_merged_mesh(_full_path(rel))
+		var mesh := _load_merged_mesh(_full_path(rel), region)
 		if mesh != null:
 			meshes.append(mesh)
-	_mesh_cache[prop_id] = meshes
+	_mesh_cache[cache_key] = meshes
 	return meshes
 
 ## Instancie une variante aléatoire de la scène GLB (ex. ruine), ou null.
@@ -118,7 +129,7 @@ static func instantiate_scene(prop_id: String, rng := RandomNumberGenerator.new(
 		return null
 	return packed.instantiate()
 
-static func _load_merged_mesh(path: String) -> Mesh:
+static func _load_merged_mesh(path: String, region: String) -> Mesh:
 	var packed: PackedScene = load(path)
 	if packed == null:
 		return null
@@ -126,7 +137,7 @@ static func _load_merged_mesh(path: String) -> Mesh:
 	if scene == null:
 		return null
 	var groups: Array = []
-	_collect_into(scene, Transform3D.IDENTITY, groups)
+	_collect_into(scene, Transform3D.IDENTITY, groups, region)
 	scene.free()
 	if groups.is_empty():
 		return null
@@ -151,7 +162,7 @@ static func _load_merged_mesh(path: String) -> Mesh:
 
 ## Aplatit toutes les surfaces de tous les MeshInstance3D de la scène en groupes
 ## (un groupe = une surface de sortie, avec sa transformée nodale baked et son matériau).
-static func _collect_into(node: Node3D, parent_xform: Transform3D, groups: Array) -> void:
+static func _collect_into(node: Node3D, parent_xform: Transform3D, groups: Array, region: String) -> void:
 	var xform: Transform3D = parent_xform * node.transform
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
@@ -193,8 +204,8 @@ static func _collect_into(node: Node3D, parent_xform: Transform3D, groups: Array
 			var mat: Material = mi.mesh.surface_get_material(si)
 			if mat == null:
 				mat = mi.material_override
-			g["material"] = adapt_material(mat, has_colors) if mat != null else null
+			g["material"] = adapt_material(mat, has_colors, region) if mat != null else null
 			groups.append(g)
 	for child in node.get_children():
 		if child is Node3D:
-			_collect_into(child as Node3D, xform, groups)
+			_collect_into(child as Node3D, xform, groups, region)
