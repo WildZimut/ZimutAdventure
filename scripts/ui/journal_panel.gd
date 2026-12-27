@@ -749,7 +749,8 @@ func _refresh_inventory() -> void:
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var placeable: bool = spawner != null and bool(spawner.call("is_placeable", String(item_id)))
 		var edible: bool = survival != null and EDIBLE.has(String(item_id))
-		if not placeable and not edible:
+		var medical: bool = survival != null and MEDICAL.has(String(item_id))
+		if not placeable and not edible and not medical:
 			var plain := HBoxContainer.new()
 			plain.add_child(_item_icon(String(item_id)))
 			plain.add_child(label)
@@ -759,6 +760,13 @@ func _refresh_inventory() -> void:
 		row.add_child(_item_icon(String(item_id)))
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(label)
+		if medical:
+			var heal_button := Button.new()
+			heal_button.text = tr("ACTION_HEAL")
+			heal_button.custom_minimum_size = Vector2(150, BUTTON_HEIGHT)
+			heal_button.focus_mode = Control.FOCUS_NONE
+			heal_button.pressed.connect(_on_heal_pressed.bind(String(item_id)))
+			row.add_child(heal_button)
 		if edible:
 			var eat_button := Button.new()
 			eat_button.text = tr("ACTION_EAT")
@@ -823,6 +831,8 @@ const THIRST_BONUS := {
 	"item_milk": 0.25,
 	"item_soup": 0.3,
 }
+## Objets de soin utilisables depuis le Sac (SurvivalManager.treat).
+const MEDICAL := ["item_bandage"]
 
 ## Mange un aliment : restaure la faim (la viande crue restaure peu).
 func _on_eat_pressed(item_id: String) -> void:
@@ -838,6 +848,14 @@ func _on_eat_pressed(item_id: String) -> void:
 	if THIRST_BONUS.has(item_id):
 		survival.call("drink", THIRST_BONUS[item_id])
 	_notify(tr("TOAST_ATE") % tr("ITEM_" + item_id.to_upper()))
+	_refresh()
+
+## Soigne avec un objet médicinal du sac (bandage).
+func _on_heal_pressed(item_id: String) -> void:
+	var survival := get_tree().root.get_node_or_null("SurvivalManager")
+	if survival == null or not bool(survival.call("treat", item_id)):
+		return
+	_notify(tr("TOAST_TREATED") % tr("ITEM_" + item_id.to_upper()))
 	_refresh()
 
 ## Pose la construction 3 m devant le joueur, face à lui, si le terrain s'y prête.

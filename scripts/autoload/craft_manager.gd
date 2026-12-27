@@ -177,10 +177,16 @@ const RECIPES := {
 		"ingredients": {"item_wood": 8, "item_stone": 4},
 		"level": 4,
 	},
+	"item_bandage": {
+		"name": "CRAFT_BANDAGE",
+		"category": "care",
+		"ingredients": {"item_wool": 2, "item_berries": 1},
+		"level": 1,
+	},
 }
 
 ## Catégories affichées dans le menu de fabrication.
-const CATEGORIES := ["tools", "weapons", "clothes", "furniture", "buildings"]
+const CATEGORIES := ["tools", "weapons", "care", "clothes", "furniture", "buildings"]
 
 func get_recipe_name(recipe_id: String) -> String:
 	if RECIPES.has(recipe_id):
