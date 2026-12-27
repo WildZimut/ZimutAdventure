@@ -853,17 +853,30 @@ func _update_camera() -> void:
 func _update_third_person_camera(delta: float) -> void:
 	var from := camera_pivot.global_position
 	var wanted := camera_pivot.global_transform * Vector3(third_person_shoulder, 0.0, third_person_distance)
-	var query := PhysicsRayQueryParameters3D.create(from, wanted, 1)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	# Plusieurs rayons autour du plan proche : le coin de l'écran ne doit pas
+	# traverser une paroi lors d'un pivot. Aucun nouveau collider physique.
+	var boom := wanted - from
+	var boom_length := boom.length()
+	var direction := boom.normalized()
+	var right := camera_pivot.global_basis.x.normalized() * 0.24
+	var up := camera_pivot.global_basis.y.normalized() * 0.20
 	var target := third_person_distance
-	if not hit.is_empty():
-		target = maxf(third_person_min_distance, from.distance_to(hit.get("position")) - 0.3)
-	# Se rapproche vite (pas de traversée du décor), s'éloigne doucement.
-	var rate := 18.0 if target < _tp_distance else 9.0
-	_tp_distance = lerpf(_tp_distance, target, 1.0 - exp(-rate * delta))
+	for offset in [Vector3.ZERO, right, -right, up, -up]:
+		var query := PhysicsRayQueryParameters3D.create(from, wanted + offset, 1)
+		query.exclude = [get_rid()]
+		query.hit_from_inside = true
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			var clearance := maxf(0.0, (Vector3(hit["position"]) - from).dot(direction) - 0.35)
+			target = minf(target, third_person_distance * clearance / maxf(boom_length, 0.001))
+	# L'obstacle prime sur le recul minimal de confort. Rapprochement immédiat,
+	# puis restitution amortie du cadrage dès que le passage est libre.
+	_tp_distance = camera_boom_step(_tp_distance, target, delta)
 	var ratio := _tp_distance / third_person_distance
 	camera.position = Vector3(third_person_shoulder * ratio, 0.0, _tp_distance)
+
+static func camera_boom_step(current: float, allowed: float, delta: float) -> float:
+	return minf(allowed, lerpf(current, allowed, 1.0 - exp(-5.0 * maxf(0.0, delta))))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _is_touch:
