@@ -4,6 +4,8 @@ extends CharacterBody3D
 ## et fuit si le joueur s'approche trop. Le modèle (cerf ou lièvre) est construit en
 ## code et animé (trot, balancement de la tête, broutage).
 
+const RegionalVisuals := preload("res://scripts/world/regional_fauna_visuals.gd")
+
 const FLEE_SPEED := 5.0
 const WANDER_SPEED := 1.3
 ## Couche des volumes interdits aux animaux (intérieur des abris).
@@ -71,6 +73,8 @@ var _model: Node3D
 var _rig: AnimalRig
 var _tail: Node3D
 var _anim_time: float = 0.0
+var _scenic_neck_rest := 32.0
+var _scenic_head_rest := -22.0
 ## Mouvement de queue : vitesse et amplitude (le chien apprivoisé remue vite).
 var _tail_speed: float = 1.6
 var _tail_amp: float = 0.1
@@ -348,6 +352,9 @@ func _build_rig() -> bool:
 func _build_model() -> void:
 	if _build_rig():
 		return
+	if RegionalVisuals.supports(species):
+		RegionalVisuals.build(self, species, _config)
+		return
 	var s: float = _config["scale"]
 	var fur := _material(_config["fur"])
 	var belly := _material(_config["belly"])
@@ -473,21 +480,30 @@ func _animate(delta: float) -> void:
 	var hop: float = _config["hop"]
 	# Diagonales synchronisées : avant-gauche + arrière-droit, puis l'inverse.
 	var phases := [0.0, PI, PI, 0.0]
+	var jumper := species in ["rabbit", "kangaroo"]
+	if jumper:
+		# Antérieurs puis postérieurs ensemble, plutôt que le trot d'un quadrupède.
+		phases = [PI, PI, 0.0, 0.0]
 	for i in _legs.size():
-		var swing := sin(_gait + phases[i]) * amplitude
+		var swing := sin(_gait + phases[i]) * amplitude * (0.55 if jumper and i < 2 else 1.0)
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, swing, minf(1.0, 14.0 * delta))
 	var bob := 0.0
 	if moving:
 		bob = absf(sin(_gait)) * (hop if hop > 0.0 else 0.04) * (1.4 if _fleeing else 1.0)
+		if jumper:
+			bob *= 0.72
 	_model.position.y = lerpf(_model.position.y, bob, minf(1.0, 12.0 * delta))
 	var grazing := _mode == Mode.GRAZE and not moving
-	var neck_target := 32.0 + (sin(_gait) * 4.0 if moving else 0.0)
-	var head_target := -22.0
+	var neck_target := _scenic_neck_rest + (sin(_gait) * 4.0 if moving else 0.0)
+	var head_target := _scenic_head_rest
 	if grazing:
 		neck_target = 105.0 if _config["neck"] > 0.3 else 70.0
 		head_target = -50.0
+		if species in ["kangaroo", "rabbit"]:
+			neck_target = 42.0
+			head_target = 14.0
 	elif _fleeing:
-		neck_target = 18.0
+		neck_target = _scenic_neck_rest - 14.0
 	_neck.rotation_degrees.x = lerpf(_neck.rotation_degrees.x, neck_target, minf(1.0, 4.0 * delta))
 	_head.rotation_degrees.x = lerpf(_head.rotation_degrees.x, head_target, minf(1.0, 4.0 * delta))
 

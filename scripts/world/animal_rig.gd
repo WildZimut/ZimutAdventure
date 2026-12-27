@@ -7,6 +7,8 @@ extends Node3D
 
 ## Espèce -> fichier, hauteur visée (m, tête comprise), couleurs de remplacement
 ## (nom de matériau -> couleur). « variants » : autres fichiers possibles.
+const Paint := preload("res://scripts/visual/painted_model.gd")
+
 const MODELS := {
 	"deer": {"path": "res://assets/animals/deer.glb", "height": 1.55, "variants": ["res://assets/animals/stag.glb"],
 			"variant_heights": [1.8], "variant_chance": 0.35},
@@ -15,6 +17,9 @@ const MODELS := {
 			# Le renard du pack, repeint aux couleurs d'un coyote (fauve grisé).
 			"colors": {"Main": Color(0.62, 0.5, 0.36), "Main_Light": Color(0.86, 0.79, 0.68), "Black": Color(0.3, 0.25, 0.2),
 					"Grey": Color(0.55, 0.5, 0.44)}},
+	"dingo": {"path": "res://assets/animals/coyote.glb", "height": 0.82,
+		"colors": {"Main": Color(0.69, 0.45, 0.23), "Main_Light": Color(0.92, 0.78, 0.57),
+			"Black": Color(0.23, 0.16, 0.10), "Grey": Color(0.50, 0.34, 0.20)}},
 	"cow": {"path": "res://assets/animals/cow.glb", "height": 1.65},
 	"sheep": {"path": "res://assets/animals/sheep.glb", "height": 1.0},
 	# Décalé de 20 cm vers l'avant : le cavalier (placé à l'origine) s'assoit derrière le garrot, au milieu du dos, pas sur la croupe.
@@ -131,14 +136,14 @@ func _apply_materials(colors: Dictionary, tint: float) -> void:
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
+		mesh_instance.mesh = Paint.polish(mesh_instance.mesh, species, true)
 		for i in mesh_instance.mesh.get_surface_count():
 			var source := mesh_instance.mesh.surface_get_material(i) as BaseMaterial3D
 			if source == null:
 				continue
 			var material := source.duplicate() as BaseMaterial3D
 			# Certains exports donnent un aspect métallique sombre : mat comme un pelage.
-			material.metallic = 0.0
-			material.roughness = 1.0
+			Paint.finish_material(material, Paint.material_kind(String(source.resource_name), true))
 			var base: Color = colors.get(String(source.resource_name), source.albedo_color)
 			# Variation individuelle du pelage (pas des yeux ni des sabots).
 			var shade := tint if String(source.resource_name).begins_with("Main") else 1.0
@@ -189,11 +194,15 @@ func update_motion(speed: float, grazing: bool, delta: float) -> void:
 	if _locked_left > 0.0:
 		_locked_left -= delta
 		return
+	# Ne pas relancer à chaque frame un AnimationPlayer mis en pause par la distance.
+	if _far:
+		return
 	var scale_factor := maxf(size_factor, 0.2)
-	if speed > RUN_THRESHOLD * scale_factor and has_role("run"):
-		play_role("run", clampf(speed / (RUN_NATURAL * scale_factor), 0.6, 2.2))
+	var threshold := RUN_THRESHOLD * scale_factor * (0.87 if _current == "run" else 1.0)
+	if speed > threshold and has_role("run"):
+		_play_locomotion("run", clampf(speed / (RUN_NATURAL * scale_factor), 0.6, 2.2), delta)
 	elif speed > 0.15:
-		play_role("walk", clampf(speed / (WALK_NATURAL * scale_factor), 0.5, 2.4))
+		_play_locomotion("walk", clampf(speed / (WALK_NATURAL * scale_factor), 0.5, 2.4), delta)
 	elif grazing:
 		play_role("eat")
 	else:
@@ -203,6 +212,13 @@ func update_motion(speed: float, grazing: bool, delta: float) -> void:
 			play_role("idle_alt" if _current == "idle" and _rng.randf() < 0.4 else "idle")
 		elif _current != "idle" and _current != "idle_alt":
 			play_role("idle")
+
+## La cadence converge sans à-coup lorsque l'animal accélère dans une même allure.
+func _play_locomotion(role: String, target_speed: float, delta: float) -> void:
+	var cadence := target_speed
+	if animation_player != null and _current == role:
+		cadence = lerpf(animation_player.speed_scale, target_speed, 1.0 - exp(-10.0 * maxf(delta, 0.0)))
+	play_role(role, cadence)
 
 ## Joue l'attaque une fois, puis reprend le mouvement.
 func play_attack() -> void:
