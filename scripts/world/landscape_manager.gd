@@ -16,12 +16,18 @@ extends Node3D
 @export var pebble_count: int = 700
 @export var seed_value: int = 1887
 @export var collision_enabled: bool = true
+## Profil visuel uniquement : aucun changement de terrain, collision ou ressources historiques.
+@export_enum("western", "outback", "canada") var scenic_profile: String = "western"
+@export var scenic_cover_enabled: bool = true
+const ScenicCover = preload("res://scripts/world/scenic_ground_cover.gd")
+var _scenic_cover: Node3D
 ## Props GLB externes (assets/props/kenney/) à la place des maillages procéduraux
 ## quand ils sont disponibles ; sinon retombe sur le procédural.
 @export var use_glb_props: bool = true
 
 var rng := RandomNumberGenerator.new()
 var _terrain: MeshInstance3D
+var _terrain_heights := PackedFloat32Array()
 var _collision_body: StaticBody3D
 var _props_root: Node3D
 var _prop_collision: StaticBody3D
@@ -30,8 +36,8 @@ var _horizon: Node3D
 
 # --- Horizon -------------------------------------------------------------------------------
 ## Mesas lointaines tout autour de la carte (hors de portée) : elles donnent l'échelle.
-const HORIZON_MESAS := 54
-const HORIZON_RADIUS_MIN := 430.0
+const HORIZON_MESAS := 40
+const HORIZON_RADIUS_MIN := 590.0
 const HORIZON_RADIUS_MAX := 820.0
 ## Plaine lointaine sous les mesas, juste sous le sommet des falaises du bord.
 const HORIZON_GROUND_Y := 14.0
@@ -101,6 +107,7 @@ func _ready() -> void:
 	_place_props()
 	_build_river()
 	_build_horizon()
+	_build_scenic_cover()
 
 func _process(_delta: float) -> void:
 	# Position du joueur exposée aux shaders (pliure de l'herbe au passage, vent).
@@ -124,10 +131,14 @@ func regenerate(new_seed: int = -1) -> void:
 		_river.queue_free()
 	if _horizon:
 		_horizon.queue_free()
+	if _scenic_cover:
+		remove_child(_scenic_cover)
+		_scenic_cover.queue_free()
 	_generate_terrain()
 	_place_props()
 	_build_river()
 	_build_horizon()
+	_build_scenic_cover()
 
 func _generate_terrain() -> void:
 	_terrain = MeshInstance3D.new()
@@ -180,6 +191,7 @@ func _displace_mesh(plane: PlaneMesh) -> ArrayMesh:
 	var vertex_count := (res + 1) * (res + 1)
 	var vertices := PackedVector3Array()
 	vertices.resize(vertex_count)
+	_terrain_heights.resize(vertex_count)
 	var normals := PackedVector3Array()
 	normals.resize(vertex_count)
 	var uvs := PackedVector2Array()
@@ -196,6 +208,7 @@ func _displace_mesh(plane: PlaneMesh) -> ArrayMesh:
 			var nz: float = (wz + size * 0.5) / size
 			var h := _height_at(nx, nz)
 			vertices[z * (res + 1) + x] = Vector3(wx, h, wz)
+			_terrain_heights[z * (res + 1) + x] = h
 			uvs[z * (res + 1) + x] = Vector2(float(x) / res, float(z) / res)
 			var weights := zone_weights(wx, wz)
 			var shore := 0.0
@@ -206,10 +219,10 @@ func _displace_mesh(plane: PlaneMesh) -> ArrayMesh:
 	for z in range(res + 1):
 		for x in range(res + 1):
 			var i := z * (res + 1) + x
-			var xp := vertices[min(i + 1, vertex_count - 1)]
-			var xm := vertices[max(i - 1, 0)]
-			var zp := vertices[min(i + res + 1, vertex_count - 1)]
-			var zm := vertices[max(i - res - 1, 0)]
+			var xp := vertices[z * (res + 1) + mini(x + 1, res)]
+			var xm := vertices[z * (res + 1) + maxi(x - 1, 0)]
+			var zp := vertices[mini(z + 1, res) * (res + 1) + x]
+			var zm := vertices[maxi(z - 1, 0) * (res + 1) + x]
 			var n := (zp - zm).cross(xp - xm)
 			normals[i] = n.normalized() if n.length() > 0.0001 else Vector3.UP
 
@@ -418,6 +431,29 @@ func terrain_height_at(world_x: float, world_z: float) -> float:
 		return -100.0
 	return _height_at(nx, nz)
 
+## Hauteur du triangle effectivement rendu, plutôt que de la fonction de relief infiniment
+## fine. Réservée au décor visuel basse hauteur pour empêcher les touffes de flotter.
+## Les systèmes historiques gardent terrain_height_at() et leurs positions.
+func visual_terrain_height_at(world_x: float, world_z: float) -> float:
+	var res := terrain_resolution
+	if res < 1 or _terrain_heights.size() != (res + 1) * (res + 1):
+		return terrain_height_at(world_x, world_z)
+	var gx := (world_x / terrain_size + 0.5) * res
+	var gz := (world_z / terrain_size + 0.5) * res
+	if gx < 0.0 or gz < 0.0 or gx > res or gz > res:
+		return -100.0
+	var x := mini(floori(gx), res - 1)
+	var z := mini(floori(gz), res - 1)
+	var fx := gx - x
+	var fz := gz - z
+	var a := z * (res + 1) + x
+	var b := a + 1
+	var c := a + res + 1
+	var d := c + 1
+	if fx + fz <= 1.0:
+		return _terrain_heights[a] * (1.0 - fx - fz) + _terrain_heights[b] * fx + _terrain_heights[c] * fz
+	return _terrain_heights[d] * (fx + fz - 1.0) + _terrain_heights[b] * (1.0 - fz) + _terrain_heights[c] * (1.0 - fx)
+
 func _place_props() -> void:
 	prop_placements.clear()
 	kind_positions.clear()
@@ -592,7 +628,7 @@ func _place_multimesh(mesh: Mesh, count: int, is_large_rock: bool,
 		centre /= float(transforms.size())
 		for i in transforms.size():
 			var local: Transform3D = transforms[i]
-			multimesh.set_instance_color(i, _instance_tint(local.origin + centre))
+			multimesh.set_instance_color(i, _instance_tint(local.origin))
 			local.origin -= centre
 			multimesh.set_instance_transform(i, local)
 		var instance := MultiMeshInstance3D.new()
@@ -731,8 +767,8 @@ func _build_river() -> void:
 
 # --- Horizon -------------------------------------------------------------------------------
 
-## Couronne de mesas et de buttes au loin, posées sur une plaine qui prolonge le désert.
-## Un seul maillage (≈ 4 300 triangles), sans ombre ; le brouillard les fond dans le ciel.
+## Horizon composé : silhouettes propres aux trois régions, sans collision ni ombres.
+## Un seul maillage pour le panorama complet (deux strates de profondeur).
 func _build_horizon() -> void:
 	_horizon = Node3D.new()
 	_horizon.name = "Horizon"
@@ -742,28 +778,102 @@ func _build_horizon() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in HORIZON_MESAS:
-		# Angles répartis avec du jeu, pour qu'aucun côté ne soit vide.
 		var angle := TAU * (float(i) + horizon_rng.randf_range(-0.35, 0.35)) / float(HORIZON_MESAS)
-		var radius := horizon_rng.randf_range(HORIZON_RADIUS_MIN, HORIZON_RADIUS_MAX)
+		var radius := horizon_rng.randf_range(HORIZON_RADIUS_MIN if scenic_profile == "western" else 740.0, HORIZON_RADIUS_MAX)
 		var centre := Vector2(cos(angle), sin(angle)) * radius
-		var spire := horizon_rng.randf() < 0.22
-		var width := horizon_rng.randf_range(10.0, 22.0) if spire else horizon_rng.randf_range(35.0, 110.0)
-		var height := horizon_rng.randf_range(45.0, 85.0) if spire else horizon_rng.randf_range(22.0, 60.0) * (0.6 + width / 160.0)
 		var tint := horizon_rng.randf_range(-1.0, 1.0)
-		_add_mesa(st, horizon_rng, centre, width, height, angle, tint)
+		match scenic_profile:
+			"canada":
+				_add_peak(st, horizon_rng, centre, horizon_rng.randf_range(105.0, 225.0),
+					horizon_rng.randf_range(105.0, 240.0), angle, tint, false)
+			"outback":
+				# Massifs arrondis et longues crêtes rases de grès rouge.
+				_add_peak(st, horizon_rng, centre, horizon_rng.randf_range(90.0, 215.0),
+					horizon_rng.randf_range(28.0, 72.0), angle, tint, true)
+			_:
+				var spire := horizon_rng.randf() < 0.22
+				var width := horizon_rng.randf_range(10.0, 22.0) if spire else horizon_rng.randf_range(35.0, 110.0)
+				var height := horizon_rng.randf_range(45.0, 85.0) if spire else horizon_rng.randf_range(22.0, 60.0) * (0.6 + width / 160.0)
+				_add_mesa(st, horizon_rng, centre, width, height, angle, tint)
+	# Une seconde ligne de relief derrière les silhouettes proches, perceptible par la brume.
+	for i in 14:
+		var angle := TAU * (float(i) + horizon_rng.randf_range(-0.3, 0.3)) / 14.0
+		var centre := Vector2(cos(angle), sin(angle)) * horizon_rng.randf_range(850.0, 1050.0)
+		var height := horizon_rng.randf_range(175.0, 320.0) if scenic_profile == "canada" else horizon_rng.randf_range(45.0, 105.0)
+		_add_peak(st, horizon_rng, centre, horizon_rng.randf_range(140.0, 280.0),
+			height, angle, horizon_rng.randf_range(-1.0, 1.0), scenic_profile != "canada")
 	_add_horizon_ground(st)
 	st.generate_normals()
 	var mesh := st.commit()
 	var material := ShaderMaterial.new()
-	material.shader = load("res://assets/landscapes/shaders/horizon_mesa.gdshader")
+	material.shader = preload("res://assets/landscapes/shaders/horizon_mesa.gdshader")
+	match scenic_profile:
+		"canada":
+			material.set_shader_parameter("rock_red", Color(0.35, 0.43, 0.53))
+			material.set_shader_parameter("rock_pale", Color(0.65, 0.73, 0.80))
+			material.set_shader_parameter("rock_dark", Color(0.22, 0.31, 0.42))
+			material.set_shader_parameter("ground_color", Color(0.37, 0.46, 0.48))
+			material.set_shader_parameter("alpine", 1.0)
+		"outback":
+			material.set_shader_parameter("rock_red", Color(0.73, 0.31, 0.19))
+			material.set_shader_parameter("rock_pale", Color(0.94, 0.55, 0.33))
+			material.set_shader_parameter("rock_dark", Color(0.50, 0.20, 0.14))
+			material.set_shader_parameter("ground_color", Color(0.78, 0.49, 0.28))
+			material.set_shader_parameter("strata_strength", 0.40)
 	mesh.surface_set_material(0, material)
 	var instance := MeshInstance3D.new()
 	instance.name = "Mesas"
 	instance.mesh = mesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Toujours visible : il ne faut jamais voir le bord du monde.
 	instance.extra_cull_margin = 200.0
 	_horizon.add_child(instance)
+
+## Massif à trois anneaux : piémont large, arêtes irrégulières et sommet décentré.
+## G encode la hauteur relative pour la ligne de neige alpine, B reste réservé au sol.
+## Faces extérieures orientées en sens horaire (Godot).
+func _add_peak(st: SurfaceTool, random: RandomNumberGenerator, centre: Vector2, width: float,
+		height: float, facing: float, tint: float, rounded: bool) -> void:
+	const SIDES := 12
+	var ring: Array[Vector2] = []
+	var stretch := random.randf_range(1.3, 2.0) if rounded else random.randf_range(0.85, 1.4)
+	for k in SIDES:
+		var a := TAU * float(k) / SIDES
+		var r := width * 0.5 * random.randf_range(0.78, 1.18)
+		ring.append(Vector2(cos(a) * r * stretch, sin(a) * r).rotated(facing + PI * 0.5))
+	var offset := Vector2(random.randf_range(-0.22, 0.22), random.randf_range(-0.22, 0.22)) * width
+	var radii := [1.0, 0.78, 0.46, 0.18] if rounded else [1.0, 0.63, 0.28, 0.045]
+	var heights := [0.0, 0.32, 0.76, 1.0] if rounded else [0.0, 0.38, 0.72, 1.0]
+	var layers: Array = []
+	for l in radii.size():
+		var points: Array[Vector3] = []
+		for k in SIDES:
+			var h := float(heights[l])
+			var p := centre + ring[k] * float(radii[l]) + offset * h
+			var y := HORIZON_GROUND_Y - 2.0 + height * h
+			if l > 0 and l < 3:
+				y += height * 0.10 * random.randf_range(-1.0, 1.0)
+			points.append(Vector3(p.x, y, p.y))
+		layers.append(points)
+	var tone := 0.5 + 0.5 * tint
+	for l in range(3):
+		for k in SIDES:
+			var next := (k + 1) % SIDES
+			for v: Vector3 in [layers[l][k], layers[l][next], layers[l+1][k], layers[l][next], layers[l+1][next], layers[l+1][k]]:
+				st.set_color(Color(tone, clampf((v.y - HORIZON_GROUND_Y + 2.0) / height, 0.0, 1.0), 0.0))
+				st.add_vertex(v)
+	var top := Vector3(centre.x + offset.x, HORIZON_GROUND_Y - 2.0 + height, centre.y + offset.y)
+	for k in SIDES:
+		for v in [top, layers[3][k], layers[3][(k + 1) % SIDES]]:
+			st.set_color(Color(tone, 1.0, 0.0))
+			st.add_vertex(v)
+
+func _build_scenic_cover() -> void:
+	if not scenic_cover_enabled or not collision_enabled:
+		return
+	_scenic_cover = ScenicCover.new()
+	_scenic_cover.name = "ScenicGroundCover"
+	_scenic_cover.build(self, scenic_profile, seed_value)
+	add_child(_scenic_cover)
 
 ## Une mesa : contour irrégulier, flancs en deux gradins légèrement rentrants, sommet plat.
 ## Couleur de sommet : R = teinte propre (-1 à 1 ramené à 0..1), G = 1 sur le plateau.
@@ -799,7 +909,7 @@ func _add_mesa(st: SurfaceTool, horizon_rng: RandomNumberGenerator, centre: Vect
 			var p1 := Vector3(a1.x, float(lo[1]), a1.y)
 			var q0 := Vector3(b0.x, float(hi[1]), b0.y)
 			var q1 := Vector3(b1.x, float(hi[1]), b1.y)
-			for v in [p0, q0, p1, p1, q0, q1]:
+			for v in [p0, p1, q0, p1, q1, q0]:
 				st.set_color(color_side)
 				st.add_vertex(v)
 	var top: Array = levels[levels.size() - 1]
@@ -807,7 +917,7 @@ func _add_mesa(st: SurfaceTool, horizon_rng: RandomNumberGenerator, centre: Vect
 	for k in sides:
 		var a0 := centre + (ring[k] - centre) * float(top[0])
 		var a1 := centre + (ring[(k + 1) % sides] - centre) * float(top[0])
-		for v in [c3, Vector3(a1.x, float(top[1]), a1.y), Vector3(a0.x, float(top[1]), a0.y)]:
+		for v in [c3, Vector3(a0.x, float(top[1]), a0.y), Vector3(a1.x, float(top[1]), a1.y)]:
 			st.set_color(color_top)
 			st.add_vertex(v)
 

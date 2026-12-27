@@ -84,6 +84,10 @@ Régénérer les images du HUD : `python3 tools/generate_ui_assets.py` puis `god
 Régénérer les props GLB (Kenney CC0 + ruines composées) : `python3 tools/make_glb_props.py all --kenney-root <checkout du miroir github.com/shorepine/kenney>` — voir [assets/props/README.md](assets/props/README.md).
 Régénérer les cactus saguaro : `python3 tools/make_cactus_glb.py all` (stdlib pur, aucune dépendance).
 
+## Direction artistique et immersion
+
+Voir [l'audit et la feuille de route d'immersion](docs/GRAPHICS_IMMERSION_ROADMAP.md), complémentaires au diagnostic graphique historique.
+
 ## Structure du projet
 
 ```

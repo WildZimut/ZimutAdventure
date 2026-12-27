@@ -37,8 +37,8 @@ uniform float ground_detail : hint_range(0.0, 1.0) = 0.4;
 uniform float detail_fade_start = 35.0;
 uniform float detail_fade_end = 110.0;
 // Variation par facette (voir fragment) : valeur, teinte chaude/froide, taille de cellule (m).
-uniform float facet_contrast : hint_range(0.0, 0.5) = 0.3;
-uniform float facet_tint : hint_range(0.0, 1.0) = 0.5;
+uniform float facet_contrast : hint_range(0.0, 0.5) = 0.12;
+uniform float facet_tint : hint_range(0.0, 1.0) = 0.30;
 uniform float facet_cell_inv = 0.5;
 uniform float bump_strength : hint_range(0.0, 1.0) = 0.1;
 
@@ -86,10 +86,15 @@ void vertex() {
 }
 
 void fragment() {
-	// Style « low-poly » : chaque triangle du relief a sa propre normale (ombrage facetté),
-	// et c'est cette pente par facette qui décide du roc, de la poussière et des strates.
-	NORMAL = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	vec3 face_world = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	// La pente géométrique décide du roc et des strates ; la normale lissée
+	// atténue les facettes sur les zones douces.
+	vec3 smooth_normal = normalize(NORMAL);
+	vec3 face_normal = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	face_normal *= dot(face_normal, smooth_normal) < 0.0 ? -1.0 : 1.0;
+	vec3 face_world = normalize((INV_VIEW_MATRIX * vec4(face_normal, 0.0)).xyz);
+	// Aplats doux sur les prairies, arêtes dessinées sur les falaises.
+	float cliff = smoothstep(0.12, 0.50, 1.0 - abs(face_world.y));
+	NORMAL = normalize(mix(smooth_normal, face_normal, mix(0.16, 0.82, cliff)));
 	float v_slope = 1.0 - abs(face_world.y);
 	vec2 w = v_world_pos.xz;
 	vec2 uv_world = w * 0.5;
@@ -163,7 +168,7 @@ void fragment() {
 	float height_mix = smoothstep(sand_blend_height - 4.0, sand_blend_height + 4.0, v_height);
 	albedo = mix(albedo, dust, height_mix * 0.4);
 
-	float ndotl = max(dot(NORMAL, vec3(0.4, 0.8, 0.3)), 0.0);
+	float ndotl = max(dot(face_world, normalize(vec3(0.4, 0.8, 0.3))), 0.0);
 	vec3 crevice = mix(rock_shadow.rgb, albedo, ndotl);
 	albedo = mix(albedo, crevice, v_slope * 0.35);
 

@@ -79,6 +79,7 @@ func set_level(new_level: int) -> void:
 ## Passes plein écran chères en Compatibility : SSAO coupé dès le niveau 1, glow + MSAA
 ## au niveau 2. Valeurs d'origine restaurées au niveau 0.
 var _env_defaults: Dictionary = {}
+var _last_environment: Environment
 
 func _apply_env_quality(lvl: int) -> void:
 	var env_node := get_tree().root.find_children("*", "WorldEnvironment", true, false)
@@ -87,7 +88,8 @@ func _apply_env_quality(lvl: int) -> void:
 	var environment := (env_node[0] as WorldEnvironment).environment
 	if environment == null:
 		return
-	if _env_defaults.is_empty():
+	if _last_environment != environment:
+		_last_environment = environment
 		_env_defaults = {
 			"ssao": environment.ssao_enabled,
 			"glow": environment.glow_enabled,
@@ -105,6 +107,9 @@ func _apply_env_quality(lvl: int) -> void:
 	get_viewport().msaa_3d = msaa_default if lvl < 2 else Viewport.MSAA_DISABLED
 
 func _apply_shadow_quality(low: bool) -> void:
+	for old_light in _light_defaults.keys():
+		if not is_instance_valid(old_light):
+			_light_defaults.erase(old_light)
 	# Valeurs normales : celles du projet (avec les surcharges .mobile sur Android).
 	var atlas := int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/size"))
 	var soft := int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))

@@ -1,8 +1,11 @@
 extends Node
 
 var _fireflies: GPUParticles3D
+var _dust: GPUParticles3D
+var _fx_level: int = 0
 
 func _ready() -> void:
+	add_to_group("fx_quality")
 	var root := get_parent()
 	if root == null:
 		return
@@ -18,6 +21,11 @@ func _ready() -> void:
 	_place_interaction_props(root)
 	_add_ambient_dust(root)
 	_add_fireflies(root)
+	# Le mode choisi dans le menu (ou la baisse automatique) s'applique également
+	# lors du chargement d'une région suivante.
+	var guard := get_node_or_null("/root/PerformanceGuard")
+	if guard != null:
+		guard.call_deferred("set_level", int(guard.get("level")))
 
 ## Lucioles la nuit : petites particules additives jaune-vert qui dérivent autour du joueur.
 func _add_fireflies(root: Node) -> void:
@@ -65,7 +73,7 @@ func _process(_delta: float) -> void:
 	var clock := get_node_or_null("/root/DayNightCycle")
 	if clock == null:
 		return
-	_fireflies.emitting = String(clock.call("get_phase")) == "night"
+	_fireflies.emitting = _fx_level < 2 and String(clock.call("get_phase")) == "night"
 
 ## Pose le feu de camp et la pancarte sur le sol, à quelques mètres du départ.
 func _place_interaction_props(root: Node) -> void:
@@ -189,3 +197,14 @@ func _add_ambient_dust(root: Node) -> void:
 	quad.material = material
 	particles.draw_pass_1 = quad
 	player.add_child(particles)
+	_dust = particles
+
+func set_fx_level(level: int) -> void:
+	_fx_level = clampi(level, 0, 2)
+	if _dust != null:
+		_dust.amount_ratio = 1.0 if _fx_level == 0 else 0.45
+		_dust.emitting = _fx_level < 2
+	if _fireflies != null:
+		_fireflies.amount_ratio = 1.0 if _fx_level == 0 else 0.45
+		if _fx_level >= 2:
+			_fireflies.emitting = false

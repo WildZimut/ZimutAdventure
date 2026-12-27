@@ -31,13 +31,16 @@
 [ext_resource type="PackedScene" path="res://scenes/interaction/iron_vein.tscn" id="40_ironvein"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+resource_local_to_scene = true
 shader = ExtResource("22_sky")
 shader_parameter/cloud_texture = ExtResource("19_clouds")
 
 [sub_resource type="Sky" id="Sky_sky"]
+resource_local_to_scene = true
 sky_material = SubResource("ShaderMaterial_sky")
 
 [sub_resource type="Environment" id="Environment_sky"]
+resource_local_to_scene = true
 background_mode = 2
 sky = SubResource("Sky_sky")
 ambient_light_source = 2

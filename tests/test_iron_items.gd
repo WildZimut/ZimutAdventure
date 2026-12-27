@@ -76,22 +76,48 @@ func _initialize() -> void:
 	# Carabine : cartouche, portée, tir à travers rien, cadence.
 	inventory.call("add_item", "tool_rifle", 1)
 	inventory.call("equip", "tool_rifle")
+	# Un nouveau coyote vivant (la flèche précédente a déclenché la mort, son
+	# animation et sa dépouille). Isoler la ligne de mire des rochers générés
+	# et des déplacements de la faune, sans changer l'algorithme testé.
+	player.set_physics_process(false)
+	player.global_position = Vector3(40.0, 65.0, -30.0)
+	player.set("_bow_target", null)
+	await process_frame
 	var camera := player.get_viewport().get_camera_3d()
 	_check(player.call("fire_rifle") == null and int(inventory.call("count_of", "item_cartridge")) == 0, "sans cartouche, rien ne part")
 	inventory.call("add_item", "item_cartridge", 3)
 	var from: Vector3 = player.call("_arrow_origin", camera)
 	var dir: Vector3 = -camera.global_transform.basis.z
 	var target_pos := from + Vector3(dir.x, 0, dir.z).normalized() * 30.0
-	coyote.global_position = Vector3(target_pos.x, target_pos.y - 0.9, target_pos.z)
-	coyote.set("_hp", 5)
-	coyote.set("_dead", false)
-	coyote.add_to_group("predators")
+	var rifle_coyote = (load("res://scripts/world/predator.gd")).new_for("coyote")
+	world.add_child(rifle_coyote)
+	rifle_coyote.set_physics_process(false)
+	rifle_coyote.global_position = target_pos - Vector3(0.0, 0.6, 0.0)
+	rifle_coyote.set("_hp", 5)
 	await physics_frame
-	var aimed: Node3D = player.call("rifle_target", from, (coyote.global_position + Vector3(0, 0.6, 0) - from).normalized())
-	_check(aimed == coyote, "le coyote dans la ligne de mire est visé")
-	player.set("_bow_target", coyote)
+	var point: Vector3 = player.call("_target_point", rifle_coyote)
+	var aim_dir := (point - from).normalized()
+	var aimed: Node3D = player.call("rifle_target", from, aim_dir)
+	_check(aimed == rifle_coyote, "le coyote dans la ligne de mire est visé")
+	# Contrôle négatif réel : une paroi solide entre le joueur et le coyote
+	# doit empêcher le tir de le sélectionner.
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.0, 3.0, 3.0)
+	shape.shape = box
+	wall.add_child(shape)
+	world.add_child(wall)
+	wall.global_position = from.lerp(point, 0.5)
+	await physics_frame
+	await physics_frame
+	_check(player.call("rifle_target", from, aim_dir) == null, "une paroi bloque la ligne de mire")
+	wall.queue_free()
+	await physics_frame
+	await physics_frame
+	player.set("_bow_target", rifle_coyote)
 	var hit: Node3D = player.call("fire_rifle")
-	_check(hit == coyote and (bool(coyote.get("_dead")) or int(coyote.get("_hp")) <= 0), "un tir de carabine abat le coyote")
+	_check(hit == rifle_coyote and (bool(rifle_coyote.get("_dead")) or int(rifle_coyote.get("_hp")) <= 0), "un tir de carabine abat le coyote")
 	_check(int(inventory.call("count_of", "item_cartridge")) == 2, "une cartouche consommée")
 	_check(player.call("fire_rifle") == null and int(inventory.call("count_of", "item_cartridge")) == 2, "coup de levier : pas de second tir immédiat")
 	_check(player.call("get_bow_state").get("weapon") == "rifle" and player.call("get_bow_state").get("arrows") == 2, "le viseur affiche les cartouches")
