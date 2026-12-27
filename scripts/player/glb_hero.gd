@@ -267,6 +267,8 @@ func _pose(chop: float) -> void:
 	if hips_id >= 0:
 		var hips_pose := skeleton.get_bone_global_pose(hips_id)
 		hips_pose.origin.y -= (0.035 + 0.03 * run) * absf(s) * w + _ride_w * 0.18
+		# Transfert de poids discret sur le pied d'appui, atténué en selle et en l'air.
+		hips_pose.origin.x += c * 0.025 * w * (1.0 - _air_w) * (1.0 - _ride_w)
 		skeleton.set_bone_global_pose(hips_id, hips_pose)
 	_layer._turn(skeleton, "Hips", Vector3.UP, -s * 0.1 * w)
 	var lean := lerpf(0.0, 0.3, run) * w
