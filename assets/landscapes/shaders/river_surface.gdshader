@@ -47,7 +47,7 @@ void fragment() {
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, depth);
 	// Crêtes claires et filets d'écume le long des berges.
 	col += vec3(0.55, 0.65, 0.7) * smoothstep(0.64, 0.8, h) * 0.3 * (1.0 - ice);
-	float foam = smoothstep(0.30, 0.16, UV.x) * smoothstep(0.45, 0.7, noise(vec2(p.x * 2.0 - t * 0.7, p.y * 3.0)));
+	float foam = (1.0 - smoothstep(0.16, 0.30, UV.x)) * smoothstep(0.45, 0.7, noise(vec2(p.x * 2.0 - t * 0.7, p.y * 3.0)));
 	col = mix(col, vec3(0.9, 0.95, 0.96), foam * 0.45 * (1.0 - ice));
 	col = mix(col, ice_color.rgb * (0.9 + h * 0.1), ice);
 
