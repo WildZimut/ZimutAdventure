@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -69,7 +73,7 @@ jobs:
             gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id" > /dev/null
             echo "supprimé (purge complète): #$id"
           done
-          echo "Purge complète terminée" 
+          echo "Purge complète terminée"
 
   storage-report:
     name: Rapport stockage artefacts
@@ -125,7 +129,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -281,7 +285,15 @@ jobs:
           cp "build/android/ZimutAdventure-${{ matrix.build_type }}.apk" "build/android/$NAME"
           echo "file=$NAME" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK artifact
+      - name: Upload APK artifact (pour publication release)
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-publish-${{ matrix.build_type }}
+          path: build/android/${{ steps.apkname.outputs.file }}
+          retention-days: 1
+
+      - name: Upload APK artifact (rétention courte)
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -289,27 +301,56 @@ jobs:
           path: build/android/ZimutAdventure-${{ matrix.build_type }}.apk
           retention-days: 1
 
-      - name: Retirer les anciens APK de ce type de la release (build-latest)
-        if: github.event_name != 'pull_request'
+      - name: Attach APK to tag release (release only, on tags)
+        if: matrix.build_type == 'release' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/android/ZimutAdventure-release.apk
+
+  publish-release:
+    name: Publier APK dans la release build-latest
+    needs: build-apk
+    if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Télécharger les APK buildés
+        uses: actions/download-artifact@v4
+        with:
+          pattern: apk-publish-*
+          path: build/android
+          merge-multiple: true
+
+      - name: Nom des APK publiés
+        id: apkname
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -eu
+          sh tools/ci/apk_name.sh | tee -a "$GITHUB_OUTPUT"
+
+      - name: Retirer les anciens APK de la release (build-latest)
         run: |
           # Les APK portent le numéro de PR dans leur nom : sans ce nettoyage, chaque
           # fusion laisserait un APK de plus dans la release.
-          PREFIX="${PROJECT_NAME}-${{ matrix.build_type }}"
-          NEW="${{ steps.apkname.outputs.file }}"
-          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/build-latest" \
-            --jq ".assets[] | select(.name | startswith(\"$PREFIX\")) | select(.name != \"$NEW\") | .id" 2>/dev/null \
-            | while read -r id; do
-                gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/$id" > /dev/null
-                echo "supprimé: asset #$id"
-              done || true
+          for type in debug release; do
+            PREFIX="${PROJECT_NAME}-${type}"
+            NEW=$(sh tools/ci/apk_name.sh | sed -n "s/^${type}_file=//p")
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/build-latest" \
+              --jq ".assets[] | select(.name | startswith(\"$PREFIX\")) | select(.name != \"$NEW\") | .id" 2>/dev/null \
+              | while read -r id; do
+                  gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/$id" > /dev/null
+                  echo "supprimé: asset #$id"
+                done || true
+          done
 
       - name: Publish APK to release (build-latest)
-        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: build-latest
           name: "Build APK ${{ env.APK_VERSION }}-${{ steps.apkname.outputs.pr }} (automatique)"
@@ -324,10 +365,6 @@ jobs:
           draft: false
           prerelease: false
           make_latest: true
-          files: build/android/${{ steps.apkname.outputs.file }}
-
-      - name: Attach APK to tag release (release only, on tags)
-        if: matrix.build_type == 'release' && startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: build/android/ZimutAdventure-release.apk
+          files: |
+            build/android/${{ steps.apkname.outputs.debug_file }}
+            build/android/${{ steps.apkname.outputs.release_file }}
