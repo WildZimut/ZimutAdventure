@@ -6,6 +6,9 @@ extends "res://scripts/player/lowpoly_hero.gd"
 ## par-dessus la pose de repos (bras le long du corps), avec les couches de HeroPoseLayer
 ## (repos, saut, cheval, arc, hache). Le héros procédural reste le plan B si le GLB manque.
 
+const Paint := preload("res://scripts/visual/painted_model.gd")
+const FaceDetails := preload("res://scripts/visual/hero_face_details.gd")
+
 const MODELS := {
 	"male": "res://assets/characters/zimut_male.glb",
 	"female": "res://assets/characters/zimut_female.glb",
@@ -106,6 +109,15 @@ func rebuild() -> void:
 		_parts[mesh.name] = mesh
 	if profile.gender == "female":
 		_add_female_legs()
+	# Les détails du regard sont calculés avant le polissage, sur les maillages de repos.
+	if _parts.has("Body_Head") and _parts.has("Eyes_Brown"):
+		var eyes := _parts["Eyes_Brown"] as MeshInstance3D
+		var head := _parts["Body_Head"] as MeshInstance3D
+		eyes.mesh = FaceDetails.create(eyes.mesh, head.mesh)
+	for part_name: String in _parts:
+		var part := _parts[part_name] as MeshInstance3D
+		if part_name != "Eyes_Brown":
+			part.mesh = Paint.polish(part.mesh, part_name)
 	# Le côté « droit » du GLB est-il bien à droite du personnage (-X) ?
 	var right_hand := skeleton.find_bone("mixamorig_RightHand")
 	var mirrored := skeleton.get_bone_global_rest(right_hand).origin.x > 0.0
@@ -207,6 +219,9 @@ func _recolor(mesh: MeshInstance3D) -> void:
 		var key := String(base.resource_name)
 		var color := _color_for(key)
 		# Gants de cuir : les mains prennent une matière à part (la peau du visage ne change pas).
+		if key == "leather" and mesh.name in ["Backpack", "Backpack_Flap"]:
+			key = "pack_flap" if mesh.name == "Backpack_Flap" else "pack_leather"
+			color = Color(0.49, 0.30, 0.17) if mesh.name == "Backpack_Flap" else Color(0.34, 0.21, 0.12)
 		if mesh.name == "Body_Hands" and gear.has("gear_leather_gloves") and key == "skin":
 			key = "gloves"
 			color = GLOVES_COLOR
@@ -214,6 +229,7 @@ func _recolor(mesh: MeshInstance3D) -> void:
 			var copy := base.duplicate() as StandardMaterial3D
 			if copy == null:
 				continue
+			Paint.finish_material(copy, "leather" if key.begins_with("pack_") else Paint.material_kind(key), mesh.name != "Eyes_Brown")
 			_mat_cache[key] = copy
 		var mat := _mat_cache[key] as StandardMaterial3D
 		if color.a > 0.0:
@@ -227,6 +243,10 @@ func _color_for(material_name: String) -> Color:
 			return profile.skin_color()
 		"hair":
 			return profile.hair_color_value()
+		"eyebrow":
+			return profile.hair_color_value().darkened(0.24)
+		"mouth":
+			return profile.skin_color().lerp(Color(0.33, 0.12, 0.10), 0.42)
 		"tunic", "dress", "tunic_alt":
 			return SHIRT_COLOR if gear.has("gear_wool_shirt") else profile.tunic_color()
 		# Bottes et chaussures foncées : couleur d'origine trop proche du sable (jambes « effacées »).
