@@ -143,6 +143,10 @@ func _build_site(site_id: String, kind: String, pos: Vector3, index: int) -> voi
 			if spot.distance_to(chest.position) > 6.0:
 				candidates.append(spot)
 		_settle_on_ground(restoration, candidates)
+	# Habillage exclusivement visuel : aucun site, coffre ou collider déplacé.
+	var approach := preload("res://scripts/world/site_scenery.gd").create(root, _landscape, kind, index)
+	if approach != null:
+		root.add_child(approach)
 
 ## Emprise du chantier (repère local) : coins, entrée et panneau.
 const RESTORATION_FOOTPRINT := [Vector3(0, 0, 0.6), Vector3(-2.8, 0, 0.6), Vector3(2.8, 0, 0.6), Vector3(-2.8, 0, -5.0), Vector3(2.8, 0, -5.0), Vector3(3.6, 0, 1.2), Vector3(0, 0, 1.6)]
