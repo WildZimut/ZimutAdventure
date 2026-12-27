@@ -74,6 +74,8 @@ var _focused_interactable: Interactable = null
 var _stamina_exhausted: bool = false
 ## Un panneau plein écran est ouvert : la souris est alors libérée (voir _sync_mouse_mode).
 var _panels_open: bool = false
+var _scenic_hud: bool = false
+var _scenic_map_button: Button
 ## Le joueur vise à l'arc : le réticule s'affiche même sans objet visé.
 var _aiming: bool = false
 ## Viseur de l'arc (tension, cible verrouillée) et jauge d'action (pêche, confiance).
@@ -116,6 +118,14 @@ func _ready() -> void:
 	sprint_button.toggled.connect(_on_sprint_toggled)
 	journal_button.pressed.connect(_on_journal_pressed)
 	minimap.connect("pressed", _on_map_pressed)
+	_scenic_map_button = Button.new()
+	_scenic_map_button.name = "ScenicMapButton"
+	_scenic_map_button.text = tr("SETTING_SCENIC_MAP")
+	_scenic_map_button.custom_minimum_size = Vector2(0, 56)
+	_scenic_map_button.focus_mode = Control.FOCUS_NONE
+	_scenic_map_button.pressed.connect(_on_map_pressed)
+	_scenic_map_button.hide()
+	bottom_bar.add_child(_scenic_map_button)
 	view_button.pressed.connect(_on_view_pressed)
 
 	_interaction_manager = InteractionManager
@@ -411,7 +421,7 @@ func _update_quest_tracker() -> void:
 		return
 	var progress: Vector2i = quests.call("get_progress", quest_id)
 	quest_tracker.text = tr("QUEST_TRACKER") % [tr(quests.call("get_title", quest_id)), progress.x, progress.y]
-	quest_tracker.visible = true
+	quest_tracker.visible = not _scenic_hud
 
 func _process(delta: float) -> void:
 	_hide_stale_prompt()
@@ -431,7 +441,15 @@ func _process(delta: float) -> void:
 		_panels_open = panel_open
 		_sync_mouse_mode()
 	var settings := get_tree().root.get_node_or_null("GameSettings")
-	minimap.visible = not panel_open and (settings == null or bool(settings.get("minimap")))
+	var scenic := settings != null and bool(settings.get("scenic_hud"))
+	if scenic != _scenic_hud:
+		_scenic_hud = scenic
+		compass_strip.visible = not scenic
+		compass_label.visible = not scenic
+		clock_label.visible = not scenic
+		_update_quest_tracker()
+	minimap.visible = not panel_open and not scenic and (settings == null or bool(settings.get("minimap")))
+	_scenic_map_button.visible = scenic and not panel_open
 	vitals.visible = not panel_open
 	if panel_open and interact_button.visible:
 		_on_focus_changed(null)
@@ -462,7 +480,9 @@ func _process(delta: float) -> void:
 			compass_strip.marker_bearing = float(exploration.call("tracked_bearing", (_player as Node3D).global_position))
 	# Grain film animé : petit décalage aléatoire du tile toutes les ~90 ms.
 	_grain_timer += delta
-	if _grain_timer >= 0.09 and fx_grain != null:
+	if settings != null and bool(settings.get("reduced_motion")) and fx_grain != null:
+		fx_grain.position = Vector2.ZERO
+	elif _grain_timer >= 0.09 and fx_grain != null:
 		_grain_timer = 0.0
 		fx_grain.position = Vector2(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0))
 

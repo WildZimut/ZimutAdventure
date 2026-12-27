@@ -17,6 +17,9 @@ var quality: String = "auto"
 var show_fps: bool = false
 ## Mini-carte du HUD. Désactivée = mode explorateur : on s'oriente à la boussole et à la carte.
 var minimap: bool = true
+## HUD allégé, conserve commandes et alertes de survie.
+var scenic_hud: bool = false
+var reduced_motion: bool = false
 ## Orientation de l'écran sur mobile : "auto" (capteur), "landscape" ou "portrait".
 var orientation: String = "auto"
 ## Multiplicateur de la vitesse de rotation de la caméra (glisser tactile et stick caméra).
@@ -49,6 +52,14 @@ func set_look_sensitivity(value: float) -> void:
 
 func set_minimap(value: bool) -> void:
 	minimap = value
+	_commit()
+
+func set_reduced_motion(value: bool) -> void:
+	reduced_motion = value
+	_commit()
+
+func set_scenic_hud(value: bool) -> void:
+	scenic_hud = value
 	_commit()
 
 func set_orientation(value: String) -> void:
@@ -97,6 +108,8 @@ func _load() -> void:
 		quality = "auto"
 	show_fps = bool(config.get_value("video", "show_fps", false))
 	minimap = bool(config.get_value("hud", "minimap", true))
+	scenic_hud = bool(config.get_value("hud", "scenic_hud", false))
+	reduced_motion = bool(config.get_value("controls", "reduced_motion", false))
 	look_sensitivity = clampf(float(config.get_value("controls", "look_sensitivity", 1.0)), LOOK_SENSITIVITY_MIN, LOOK_SENSITIVITY_MAX)
 	orientation = String(config.get_value("display", "orientation", "auto"))
 	if not ORIENTATIONS.has(orientation):
@@ -111,6 +124,8 @@ func _save() -> void:
 	config.set_value("video", "quality", quality)
 	config.set_value("video", "show_fps", show_fps)
 	config.set_value("hud", "minimap", minimap)
+	config.set_value("hud", "scenic_hud", scenic_hud)
+	config.set_value("controls", "reduced_motion", reduced_motion)
 	config.set_value("controls", "look_sensitivity", look_sensitivity)
 	config.set_value("display", "orientation", orientation)
 	config.save(SAVE_PATH)

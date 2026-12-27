@@ -177,6 +177,24 @@ func _build_settings(list: VBoxContainer) -> void:
 	minimap.toggled.connect(func(on): settings.call("set_minimap", on))
 	list.add_child(minimap)
 
+	var scenic := CheckButton.new()
+	scenic.text = tr("SETTING_SCENIC_HUD")
+	scenic.button_pressed = bool(settings.get("scenic_hud"))
+	scenic.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	scenic.focus_mode = Control.FOCUS_NONE
+	scenic.add_theme_font_size_override("font_size", 20)
+	scenic.toggled.connect(func(on): settings.call("set_scenic_hud", on))
+	list.add_child(scenic)
+
+	var comfort := CheckButton.new()
+	comfort.text = tr("SETTING_REDUCED_MOTION")
+	comfort.button_pressed = bool(settings.get("reduced_motion"))
+	comfort.custom_minimum_size = Vector2(0, BUTTON_HEIGHT)
+	comfort.focus_mode = Control.FOCUS_NONE
+	comfort.add_theme_font_size_override("font_size", 20)
+	comfort.toggled.connect(func(on): settings.call("set_reduced_motion", on))
+	list.add_child(comfort)
+
 	# Orientation de l'écran sur mobile : automatique (capteur) ou verrouillée.
 	_add_label(list, tr("SETTING_ORIENTATION"), 20, ACCENT)
 	var orient := OptionButton.new()
