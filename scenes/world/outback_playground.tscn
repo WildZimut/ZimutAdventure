@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3 uid="uid://zimutoutback01"]
+[gd_scene load_steps=30 format=3 uid="uid://zimutoutback01"]
 
 [ext_resource type="Script" path="res://scripts/world/distance_culler.gd" id="96_culler"]
 [ext_resource type="Script" path="res://scripts/world/zone_announcer.gd" id="95_zones"]
@@ -28,6 +28,7 @@
 [ext_resource type="Shader" path="res://assets/vfx/sky/sky.gdshader" id="22_sky"]
 [ext_resource type="Script" path="res://scripts/vfx/sun_flare.gd" id="20_flare"]
 [ext_resource type="Script" path="res://scripts/vfx/footprints.gd" id="21_footprints"]
+[ext_resource type="Script" path="res://scripts/vfx/scenic_flock.gd" id="94_flock"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("22_sky")
@@ -173,3 +174,6 @@ script = ExtResource("96_culler")
 
 [node name="ZoneAnnouncer" type="Node" parent="."]
 script = ExtResource("95_zones")
+
+[node name="ScenicFlock" type="Node3D" parent="."]
+script = ExtResource("94_flock")
