@@ -65,7 +65,7 @@ static func _grain_texture(kind: String) -> ImageTexture:
 
 ## Polissage sans subdivision : limite angulaire, conserve les plis et arêtes franches.
 ## Les sommets, index, os et poids sont conservés (sauf retouche volontaire nez/bouche).
-static func polish(source: Mesh, part: String, animal: bool = false) -> Mesh:
+static func polish(source: Mesh, part: String, animal: bool = false, skin: Skin = null) -> Mesh:
 	if source == null:
 		return null
 	var identity := source.resource_path if not source.resource_path.is_empty() else str(source.get_instance_id())
@@ -123,6 +123,24 @@ static func polish(source: Mesh, part: String, animal: bool = false) -> Mesh:
 				points[i] += radial.normalized() * hem * (0.008 + 0.007 * fold)
 				points[i].y += hem * (0.005 * sin(az * 3.0) + 0.003 * fold)
 			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
+		# La découpe tête/cou suit les triangles du GLB. Les sommets de couture
+		# doivent subir exactement la même déformation des deux côtés.
+		if part in ["Body_Neck", "Body_Head"]:
+			var height := 1.0 if bounds.end.y > (1.7 if part == "Body_Head" else 1.51) else 0.94285714
+			for i in points.size():
+				var y := points[i].y / height
+				var jaw := (1.0 - smoothstep(1.504323,1.6077,y)) * smoothstep(1.455,1.504,y)
+				points[i].x *= 1.0 - 0.21 * jaw
+			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
+		if part == "Pants" or part == "High_Boots":
+			for i in points.size():
+				var v := points[i]
+				var axis := signf(v.x) * (0.126 if part == "High_Boots" and bounds.size.x > 0.45 else 0.105)
+				var taper := 1.0 - smoothstep(0.23,0.75,v.y)
+				var factor := 1.0 - taper * (0.29 if part == "Pants" else 0.13)
+				points[i].x = axis + (v.x - axis) * factor
+				points[i].z *= factor
+			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
 		var angle := 0.34 if kind == "skin" or animal else 0.56
 		normals = _soft_normals(points, normals, angle)
 		var colors := PackedColorArray()
@@ -145,6 +163,10 @@ static func polish(source: Mesh, part: String, animal: bool = false) -> Mesh:
 		if arr[Mesh.ARRAY_TEX_UV] == null or arr[Mesh.ARRAY_TEX_UV].is_empty():
 			arr[Mesh.ARRAY_TEX_UV] = uvs
 		arr[Mesh.ARRAY_TANGENT] = null
+		if not animal and skin != null:
+			preload("res://scripts/visual/trail_details.gd").sculpt(arr, part, skin)
+			points = arr[Mesh.ARRAY_VERTEX]
+			normals = arr[Mesh.ARRAY_NORMAL]
 		var flags: int = (source as ArrayMesh).surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if source is ArrayMesh else 0
 		var shapes := []
 		if flowing:
@@ -174,7 +196,7 @@ static func _refine_face(points: PackedVector3Array, bounds: AABB, part: String)
 			p.y = center.y + (p.y - center.y) * 0.79
 		else:
 			p.x = center.x + (p.x - center.x) * 0.89
-			p.y = center.y + (p.y - center.y) * 0.43
+			p.y = center.y + (p.y - center.y) * 0.34 + 0.003 * pow((p.x - center.x) / 0.028, 2)
 			p.z = bounds.position.z + (p.z - bounds.position.z) * 0.8
 		points[i] = p
 	return points

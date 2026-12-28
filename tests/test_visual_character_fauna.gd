@@ -26,9 +26,48 @@ func _init() -> void:
 		var head := hero.find_child("Body_Head", true, false) as MeshInstance3D
 		var before := base.mesh.surface_get_arrays(0)
 		var after := head.mesh.surface_get_arrays(0)
-		check(before[Mesh.ARRAY_VERTEX] == after[Mesh.ARRAY_VERTEX] and before[Mesh.ARRAY_BONES] == after[Mesh.ARRAY_BONES] and before[Mesh.ARRAY_WEIGHTS] == after[Mesh.ARRAY_WEIGHTS], gender + " : positions et poids de la peau conservés")
+		check(before[Mesh.ARRAY_VERTEX].size() == after[Mesh.ARRAY_VERTEX].size() and before[Mesh.ARRAY_BONES] == after[Mesh.ARRAY_BONES] and before[Mesh.ARRAY_WEIGHTS] == after[Mesh.ARRAY_WEIGHTS], gender + " : nombre de sommets et poids de la peau conservés")
 		check(after[Mesh.ARRAY_COLOR].size() == after[Mesh.ARRAY_VERTEX].size() and before[Mesh.ARRAY_NORMAL] != after[Mesh.ARRAY_NORMAL], gender + " : couleurs peintes et normales retravaillées")
 		check(head.mesh == other.find_child("Body_Head", true, false).mesh, gender + " : cache partagé")
+		var stable := true
+		var changed := false
+		for i in before[Mesh.ARRAY_VERTEX].size():
+			var v: Vector3 = before[Mesh.ARRAY_VERTEX][i]
+			var refined: Vector3 = after[Mesh.ARRAY_VERTEX][i]
+			var h := (v.y - base.mesh.get_aabb().position.y) / base.mesh.get_aabb().size.y
+			if h > 0.42:
+				stable = stable and v == refined
+			else:
+				changed = changed or absf(refined.x) < absf(v.x)
+		check(stable and changed, gender + " : menton affiné, contour des yeux préservé")
+		var neck := hero.find_child("Body_Neck", true, false) as MeshInstance3D
+		var src_neck := original.find_child("Body_Neck", true, false) as MeshInstance3D
+		var original_neck: PackedVector3Array = src_neck.mesh.surface_get_arrays(0)[0]
+		var refined_neck: PackedVector3Array = neck.mesh.surface_get_arrays(0)[0]
+		var seam := {}
+		for i in original_neck.size():
+			seam[original_neck[i]] = refined_neck[i]
+		var shared := 0
+		var joined := true
+		for i in before[Mesh.ARRAY_VERTEX].size():
+			var v: Vector3 = before[Mesh.ARRAY_VERTEX][i]
+			if seam.has(v):
+				shared += 1
+				joined = joined and seam[v] == after[Mesh.ARRAY_VERTEX][i]
+		check(shared > 0 and joined, gender + " : couture du cou fermée")
+		var shoes := hero.find_child("Shoes", true, false) as MeshInstance3D
+		var shoe := shoes.mesh.surface_get_arrays(0)
+		var fits: bool = shoe[Mesh.ARRAY_VERTEX].size() == 772
+		for i in shoe[Mesh.ARRAY_VERTEX].size():
+			var side := "Left" if shoe[Mesh.ARRAY_VERTEX][i].x < 0 else "Right"
+			var bind := String(shoes.skin.get_bind_name(shoe[Mesh.ARRAY_BONES][i*4]))
+			fits = fits and bind.ends_with(side + "Foot")
+			fits = fits and absf(shoe[Mesh.ARRAY_WEIGHTS][i*4] + shoe[Mesh.ARRAY_WEIGHTS][i*4+1] - 1.0) < 0.0001
+		check(fits, gender + " : pieds distincts et transition des orteils")
+		var cap := "Hair_Short" if gender == "male" else "Female_Hair_Long_Cap"
+		var locks := hero.find_child(cap, true, false) as MeshInstance3D
+		var previous := original.find_child(cap, true, false) as MeshInstance3D
+		check(locks.mesh.get_surface_count() == 1 and locks.mesh.surface_get_arrays(0)[0].size() > previous.mesh.surface_get_arrays(0)[0].size(), gender + " : mèches intégrées")
 		var eyes := hero.find_child("Eyes_Brown", true, false) as MeshInstance3D
 		check(eyes.mesh.get_surface_count() == 5 and eyes.skin != null, gender + " : cinq couches du regard skinné")
 		hero.set("_blink_offset", 0.0)

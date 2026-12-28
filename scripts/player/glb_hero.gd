@@ -120,7 +120,7 @@ func rebuild() -> void:
 	for part_name: String in _parts:
 		var part := _parts[part_name] as MeshInstance3D
 		if part_name != "Eyes_Brown":
-			part.mesh = Paint.polish(part.mesh, part_name)
+			part.mesh = Paint.polish(part.mesh, part_name, false, part.skin)
 			if part.get_blend_shape_count() > 0 and part.mesh.get_blend_shape_name(0) == "Drape":
 				_flowing.append(part)
 	# Le côté « droit » du GLB est-il bien à droite du personnage (-X) ?
