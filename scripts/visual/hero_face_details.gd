@@ -24,6 +24,8 @@ static func create(original_eyes: Mesh, head: Mesh) -> Mesh:
 	var center_y := eyes.get_center().y
 	var center_x := eyes.size.x * 0.335
 	var result := ArrayMesh.new()
+	result.add_blend_shape("Blink")
+	result.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	# Les deux yeux partagent chaque surface pour limiter les appels de dessin.
 	var palette := [
 		["eye_ivory", Color(0.72, 0.68, 0.59)],
@@ -53,7 +55,29 @@ static func create(original_eyes: Mesh, head: Mesh) -> Mesh:
 		mat.albedo_color = palette[layer][1]
 		mat.roughness = 0.9 if layer == 4 else 0.38
 		tool.set_material(mat)
-		tool.commit(result)
+		var arrays := tool.commit_to_arrays()
+		var closed := []
+		closed.resize(Mesh.ARRAY_MAX)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX].duplicate()
+		for i in vertices.size():
+			var v := vertices[i]
+			if layer < 4:
+				# L'iris devient un trait arqué, les autres couches se replient derrière lui.
+				var u := (absf(v.x) - center_x) / (0.019 * ratio)
+				var y := center_y + ratio * (0.003 * u * u - 0.002)
+				v.y = y + (v.y - center_y) * (0.14 if layer == 0 else 0.045)
+				if layer == 1:
+					v.x = signf(v.x) * (center_x + (absf(v.x) - center_x) * 2.25)
+					v.y = center_y + ratio * (0.003 * pow(u * 2.25, 2) - 0.002) + (vertices[i].y - center_y) * 0.15
+				v.z = _project(arr, Vector2(v.x, v.y))["p"].z + ratio * (0.002 if layer == 1 else -0.003)
+			else:
+				v.y -= 0.0015 * ratio
+			vertices[i] = v
+		closed[Mesh.ARRAY_VERTEX] = vertices
+		closed[Mesh.ARRAY_NORMAL] = arrays[Mesh.ARRAY_NORMAL]
+		closed[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [closed])
+		result.surface_set_material(layer, mat)
 	_cache[key] = result
 	return result
 

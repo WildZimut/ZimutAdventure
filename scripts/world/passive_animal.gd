@@ -71,6 +71,8 @@ var _head: Node3D
 var _model: Node3D
 ## Modèle animé (espèces disposant d'un vrai modèle) ; null pour les modèles construits en code.
 var _rig: AnimalRig
+const LimbRig := preload("res://scripts/world/fauna_limbs.gd")
+var _limbs: LimbRig
 var _tail: Node3D
 var _anim_time: float = 0.0
 var _scenic_neck_rest := 32.0
@@ -84,6 +86,9 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	_config = _species_config()
+	if species in ["deer", "kangaroo"] and get_script() == load("res://scripts/world/passive_animal.gd"):
+		add_to_group("herd_" + species)
+	_anim_time = _rng.randf_range(0, TAU)
 	_center = global_position
 	_home = global_position
 	# Les animaux ne pénètrent pas dans les abris (couche 8, que le joueur ignore).
@@ -103,6 +108,9 @@ func _bake_model() -> void:
 	# Un modèle animé (squelette) ne se fusionne pas.
 	if _rig == null and _model != null and is_instance_valid(_model):
 		MeshBaker.bake(_model)
+		if RegionalVisuals.supports(species) and _limbs == null:
+			_limbs = LimbRig.new()
+			_limbs.bind_limbs(_model, _legs, species)
 
 ## Cible valable pour l'arc (les animaux domestiques ne se chassent pas).
 func is_huntable() -> bool:
@@ -305,6 +313,30 @@ func _start_walk() -> void:
 	var distance := _rng.randf_range(wander_radius * 0.2, wander_radius)
 	_target = _center + Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
 
+	# Recherche uniquement au départ d'une promenade. La fuite reste prioritaire.
+	if is_inside_tree() and is_in_group("herd_" + species):
+		_target = _herd_target(_target)
+
+func _herd_target(solo: Vector3) -> Vector3:
+	var center := Vector3.ZERO
+	var separation := Vector3.ZERO
+	var count := 0
+	for peer in get_tree().get_nodes_in_group("herd_" + species):
+		if peer == self or peer._dead or peer._down or peer._fleeing or peer.is_queued_for_deletion():
+			continue
+		var away: Vector3 = global_position - peer.global_position
+		if absf(away.y) > 2.5 or away.length_squared() > 144.0:
+			continue
+		center += peer.global_position
+		count += 1
+		if away.length_squared() < 9.0:
+			separation += away.normalized() * (3.0 - away.length())
+	if count == 0:
+		return solo
+	var destination := solo.lerp(center / count, 0.62) + separation * 1.6
+	destination.y = _center.y
+	return _center + (destination - _center).limit_length(wander_radius)
+
 func _start_graze() -> void:
 	_mode = Mode.GRAZE
 	_mode_left = _rng.randf_range(2.0, 5.0)
@@ -487,11 +519,16 @@ func _animate(delta: float) -> void:
 	for i in _legs.size():
 		var swing := sin(_gait + phases[i]) * amplitude * (0.55 if jumper and i < 2 else 1.0)
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, swing, minf(1.0, 14.0 * delta))
+	if _limbs != null:
+		_limbs.pose(_gait, amplitude, delta)
+		var scan := sin(_anim_time * 1.25) * smoothstep(0.2, 0.9, sin(_anim_time * 0.84))
+		_head.rotation.y = lerpf(_head.rotation.y, 0.0 if moving else scan * 0.38, 1.0 - exp(-5.0 * delta))
 	var bob := 0.0
 	if moving:
 		bob = absf(sin(_gait)) * (hop if hop > 0.0 else 0.04) * (1.4 if _fleeing else 1.0)
 		if jumper:
-			bob *= 0.72
+			# Un seul envol par cycle, suivi d'une phase d'appui.
+			bob = hop * maxf(0.0, cos(_gait)) * (1.0 if _fleeing else 0.68)
 	_model.position.y = lerpf(_model.position.y, bob, minf(1.0, 12.0 * delta))
 	var grazing := _mode == Mode.GRAZE and not moving
 	var neck_target := _scenic_neck_rest + (sin(_gait) * 4.0 if moving else 0.0)

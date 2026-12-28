@@ -31,6 +31,18 @@ func _init() -> void:
 		check(head.mesh == other.find_child("Body_Head", true, false).mesh, gender + " : cache partagé")
 		var eyes := hero.find_child("Eyes_Brown", true, false) as MeshInstance3D
 		check(eyes.mesh.get_surface_count() == 5 and eyes.skin != null, gender + " : cinq couches du regard skinné")
+		hero.set("_blink_offset", 0.0)
+		hero.set("_time", 3.2)
+		hero.call("_animate_details")
+		check(eyes.get_blend_shape_count() == 1 and eyes.get_blend_shape_value(0) > 0.99, gender + " : fermeture")
+		hero.set("_time", 3.5)
+		hero.call("set_gear", ["armor_fur_cloak"])
+		hero.set("_walk_w", 1.0)
+		hero.set("_run_w", 1.0)
+		hero.call("_animate_details")
+		var cape := hero.find_child("Fur_Cape", true, false) as MeshInstance3D
+		check(cape.visible and cape.get_blend_shape_value(0) > 0.4, gender + " : cape en course")
+		check(eyes.get_blend_shape_value(0) < 0.01, gender + " : réouverture")
 		var valid := true
 		var tris := 0
 		for s in eyes.mesh.get_surface_count():
@@ -89,6 +101,19 @@ func _init() -> void:
 		check(model != null and legs.size() == 4 and is_instance_valid(animal.get("_head")), species + " : anatomie et pivots")
 		var meshes := model.find_children("*", "MeshInstance3D", true, false)
 		check(meshes.size() <= 16, species + " : fusion par pivot (%d appels)" % meshes.size())
+		var rig := model.get_node("LimbSkeleton") as Skeleton3D
+		var limbs := rig.get_node("Limbs") as MeshInstance3D
+		check(rig.get_bone_count() == 8 and limbs.skin.get_bind_count() == 8, species + " : squelette et peau")
+		var limb_data := limbs.mesh.surface_get_arrays(0)
+		var normalized := true
+		var blend := false
+		var weights: PackedFloat32Array = limb_data[Mesh.ARRAY_WEIGHTS]
+		for k in range(0, weights.size(), 4):
+			normalized = normalized and absf(weights[k] + weights[k+1] - 1.0) < 0.0001
+			blend = blend or (weights[k] > 0.0 and weights[k+1] > 0.0)
+		check(normalized and blend, species + " : transition de poids progressive")
+		rig.call("pose", 0.0, 0.5, 0.1)
+		check(rig.get_bone_pose_rotation(5).angle_to(Quaternion.IDENTITY) > 0.05 or rig.get_bone_pose_rotation(1).angle_to(Quaternion.IDENTITY) > 0.05, species + " : articulation active")
 		var cfg: Dictionary = animal.get("_config")
 		var shape := animal.get_node("CollisionShape3D").shape as CapsuleShape3D
 		check(is_equal_approx(shape.radius, maxf(0.16, float(cfg["scale"]) * 0.35)), species + " : collision identique")
@@ -97,5 +122,17 @@ func _init() -> void:
 		if species in ["rabbit", "kangaroo"]:
 			check(is_equal_approx(legs[2].rotation.x, legs[3].rotation.x), species + " : appuis arrière synchronisés")
 		animal.queue_free()
+	var scene := load("res://scenes/world/passive_animal.tscn") as PackedScene
+	var deer := scene.instantiate() as Node3D
+	var peer := scene.instantiate() as Node3D
+	peer.position.x = 6.0
+	root.add_child(deer)
+	root.add_child(peer)
+	var solo := Vector3(-8,0,0)
+	check(deer.call("_herd_target", solo).x > solo.x, "cohésion locale")
+	peer.set("_fleeing", true)
+	check(deer.call("_herd_target", solo) == solo, "exclusion des animaux en fuite")
+	deer.queue_free()
+	peer.queue_free()
 	print("TEST_VISUAL_CHARACTER_FAUNA: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)

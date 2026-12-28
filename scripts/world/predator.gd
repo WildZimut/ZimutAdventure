@@ -83,6 +83,8 @@ func _decorate() -> void:
 		sphere.material = eye_mat
 		eye.mesh = sphere
 		eye.position = Vector3(0.06 * side, 0.05, 0.17) if _rig == null else Vector3(0.055 * side, 0.12, 0.12) * eye_scale
+		if species == "bear" and _rig == null:
+			eye.position = Vector3(0.205 * side, 0.105, 0.245)
 		anchor.add_child(eye)
 
 # --- Comportement ---------------------------------------------------------------------

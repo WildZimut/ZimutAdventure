@@ -74,6 +74,10 @@ static func polish(source: Mesh, part: String, animal: bool = false) -> Mesh:
 		return _meshes[cache_key]
 	var out := ArrayMesh.new()
 	var bounds := source.get_aabb()
+	var flowing := not animal and part in ["Hair_Long_Male", "Hair_Tied", "Female_Hair_Long_Back", "Female_Hair_Long_Mass", "Female_Hair_Braid", "Fur_Cape", "Fur_Cape_Sides"]
+	if flowing:
+		out.add_blend_shape("Drape")
+		out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	for s in source.get_surface_count():
 		var arr := source.surface_get_arrays(s)
 		var points: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -86,6 +90,38 @@ static func polish(source: Mesh, part: String, animal: bool = false) -> Mesh:
 		# Réduire les volumes « boutons » du visage sans modifier les attaches du rig.
 		if not animal and part in ["Face_Nose", "Face_Mouth"]:
 			points = _refine_face(points, bounds, part)
+			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
+		# La tunique source remonte dans le menton. Dégager le cou en gardant
+		# les coutures des manches, puis laisser du volume au col de fourrure.
+		if not animal and part in ["Tunic", "Female_Dress_Bodice", "Female_Dress_Skirt", "Fur_Cape_Collar", "Body_Hands"]:
+			for i in points.size():
+				var v := points[i]
+				match part:
+					"Tunic", "Female_Dress_Bodice":
+						var neck := 1.415 if part == "Tunic" else 1.335
+						var center := 1.0 - smoothstep(0.13, 0.235, absf(v.x))
+						v.y -= maxf(0.0, v.y - neck) * 0.51 * center
+						v.z *= 1.0 - center * 0.12
+					"Female_Dress_Skirt":
+						v.x *= 0.84 + 0.16 * smoothstep(0.55, 1.02, v.y)
+					"Fur_Cape_Collar":
+						v.z = v.z * 1.32 - 0.006
+						v.x *= 1.12
+					"Body_Hands":
+						var wrist := Vector3(signf(v.x) * bounds.size.x * 0.415, bounds.get_center().y, 0.0)
+						v = wrist + (v - wrist) * Vector3(1.09, 1.08, 1.08)
+				points[i] = v
+			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
+		if not animal and part in ["Tunic", "Female_Dress_Skirt", "Female_Dress_Bodice", "Fur_Cape", "Fur_Cape_Sides"]:
+			for i in points.size():
+				var v := points[i]
+				var h := (v.y - bounds.position.y) / maxf(bounds.size.y, 0.001)
+				var radial := Vector3(v.x, 0, v.z - bounds.get_center().z)
+				var az := atan2(radial.x, radial.z)
+				var fold := sin(az * 9.0 + 1.6 * h + sin(az * 3.0))
+				var hem := (1.0 - smoothstep(0.0, 0.72, h))
+				points[i] += radial.normalized() * hem * (0.008 + 0.007 * fold)
+				points[i].y += hem * (0.005 * sin(az * 3.0) + 0.003 * fold)
 			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
 		var angle := 0.34 if kind == "skin" or animal else 0.56
 		normals = _soft_normals(points, normals, angle)
@@ -110,7 +146,19 @@ static func polish(source: Mesh, part: String, animal: bool = false) -> Mesh:
 			arr[Mesh.ARRAY_TEX_UV] = uvs
 		arr[Mesh.ARRAY_TANGENT] = null
 		var flags: int = (source as ArrayMesh).surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if source is ArrayMesh else 0
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
+		var shapes := []
+		if flowing:
+			var shape := []
+			shape.resize(Mesh.ARRAY_MAX)
+			var displaced := points.duplicate()
+			for i in points.size():
+				var drop := clampf((bounds.end.y - points[i].y) / maxf(bounds.size.y, 0.001), 0.0, 1.0)
+				var bend := drop * drop * (0.16 if part.begins_with("Fur") else 0.052)
+				displaced[i] += Vector3(0.16, 0.22, -1.0) * bend
+			shape[Mesh.ARRAY_VERTEX] = displaced
+			shape[Mesh.ARRAY_NORMAL] = _rebuild_normals(displaced, normals, arr[Mesh.ARRAY_INDEX])
+			shapes.append(shape)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, shapes, {}, flags)
 		out.surface_set_material(s, material)
 	_meshes[cache_key] = out
 	return out

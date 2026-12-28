@@ -76,6 +76,8 @@ var _layer: GlbPoseLayer
 var _hand_frame: Node3D
 var _mat_cache := {}
 var _parts := {}   # nom de nœud -> MeshInstance3D
+var _flowing: Array[MeshInstance3D] = []
+var _blink_offset := randf_range(0.0, 2.0)
 var _model_gender: String = ""
 
 # --- Construction ---------------------------------------------------------------------------
@@ -85,6 +87,7 @@ func rebuild() -> void:
 		_rig.free()
 		_rig = null
 		skeleton = null
+		_flowing.clear()
 		_parts.clear()
 		_mat_cache.clear()
 		_arm = {}
@@ -118,6 +121,8 @@ func rebuild() -> void:
 		var part := _parts[part_name] as MeshInstance3D
 		if part_name != "Eyes_Brown":
 			part.mesh = Paint.polish(part.mesh, part_name)
+			if part.get_blend_shape_count() > 0 and part.mesh.get_blend_shape_name(0) == "Drape":
+				_flowing.append(part)
 	# Le côté « droit » du GLB est-il bien à droite du personnage (-X) ?
 	var right_hand := skeleton.find_bone("mixamorig_RightHand")
 	var mirrored := skeleton.get_bone_global_rest(right_hand).origin.x > 0.0
@@ -269,6 +274,7 @@ func _pose(chop: float) -> void:
 		return
 	if _layer._ids.is_empty():
 		_layer._cache_bones()
+	_animate_details()
 	skeleton.reset_bone_poses()
 	var w := _walk_w
 	var run := _run_w
@@ -364,3 +370,17 @@ func hand_transform() -> Transform3D:
 	if _hand_frame == null or not _hand_frame.is_inside_tree():
 		return global_transform
 	return _hand_frame.global_transform
+
+func _animate_details() -> void:
+	var eyes := _parts.get("Eyes_Brown") as MeshInstance3D
+	if eyes != null and eyes.get_blend_shape_count() > 0:
+		var cycle := fposmod(_time + _blink_offset, 9.7)
+		var t := cycle - 3.2 if cycle < 6.0 else cycle - 8.6
+		var blink := smoothstep(-0.075, -0.012, t) * (1.0 - smoothstep(0.018, 0.13, t))
+		eyes.set_blend_shape_value(0, blink)
+	for part in _flowing:
+		if part.visible:
+			var lag := 0.85 if part.name.begins_with("Fur") else 0.38
+			var motion := _walk_w * (0.31 + 0.36 * _run_w + 0.16 * sin(_phase * 2.0 - lag))
+			var breeze := 0.09 + 0.075 * sin(_time * 2.1 - lag)
+			part.set_blend_shape_value(0, clampf(breeze + motion + 0.35 * _air_w, 0, 1))
