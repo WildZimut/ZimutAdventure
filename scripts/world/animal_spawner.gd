@@ -20,21 +20,40 @@ func _spawn_all() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_offset
 	var spawned := 0
+	var anchors := {}
+	var rm := get_node_or_null("/root/RegionManager")
+	var species_list: Array = rm.call("animals", "passive") if rm != null else []
+	if species_list.is_empty():
+		species_list = ["deer"]
+	var retries := 0
 	for attempt in range(count * 30):
 		if spawned >= count:
 			break
 		var x := rng.randf_range(-spawn_radius, spawn_radius)
 		var z := rng.randf_range(-spawn_radius, spawn_radius)
+		var kind := String(species_list[spawned % species_list.size()])
+		# Une paire proche par espèce grégaire, avec repli sur le placement ordinaire.
+		var pairing := anchors.has(kind) and retries < 6
+		if pairing:
+			var anchor: Vector3 = anchors[kind]
+			var offset := Vector2.from_angle(rng.randf_range(0, TAU)) * rng.randf_range(4.0, 8.0)
+			x = anchor.x + offset.x
+			z = anchor.z + offset.y
+			retries += 1
+			if maxf(absf(x), absf(z)) > spawn_radius:
+				continue
 		var y := _ground_height(x, z)
+		if pairing and absf(y - anchors[kind].y) > 2.0:
+			continue
 		if y < min_terrain_height or _in_water(x, z):
 			continue
 		var animal := animal_scene.instantiate() as Node3D
-		# Faune de la région courante (Ouest américain : cerfs et lièvres).
-		var rm := get_node_or_null("/root/RegionManager")
-		var species_list: Array = rm.call("animals", "passive") if rm != null else []
-		if species_list.is_empty():
-			species_list = ["deer"]
-		animal.set("species", String(species_list[spawned % species_list.size()]))
+		animal.set("species", kind)
+		if anchors.has(kind):
+			anchors.erase(kind)
+		elif kind in ["deer", "kangaroo"]:
+			anchors[kind] = Vector3(x, y, z)
+		retries = 0
 		# Position AVANT add_child : l'animal prend son point d'apparition comme territoire.
 		animal.position = Vector3(x, y + 1.0, z)
 		add_child(animal)

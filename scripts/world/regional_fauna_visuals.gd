@@ -109,12 +109,13 @@ static func _sweep(parent: Node3D, name: String, sections: Array, coat: Material
 			var next := (i + 1) % sides
 			for item: Dictionary in [rings[j][i], rings[j+1][i], rings[j+1][next], rings[j][i], rings[j+1][next], rings[j][next]]:
 				tool.set_normal(item["normal"])
+				tool.set_uv(Vector2(item["p"].z + item["p"].x * 0.62, item["p"].y) * 2.7)
 				tool.set_color(item["color"])
 				tool.add_vertex(item["p"])
 	tool.index()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.92
+	preload("res://scripts/visual/painted_model.gd").finish_material(mat, "fur")
 	tool.set_material(mat)
 	tool.commit(shape)
 	var instance := MeshInstance3D.new()
@@ -172,9 +173,10 @@ static func _kangaroo(a: Node3D, m: Node3D, coat: Material, light: Material, dar
 		[Vector3(0,0.92,0.02),Vector2(0.24,0.31)], [Vector3(0,1.14,0.12),Vector2(0.19,0.21)],
 		[Vector3(0,1.30,0.14),Vector2(0.12,0.13)], [Vector3(0,1.40,0.15),Vector2(0.004,0.004)]], coat, light, false)
 	a._tail = _pivot(m, "Tail", Vector3(0, 0.57, -0.38))
-	_segment(a, a._tail, coat, Vector3.ZERO, Vector3(0, -0.24, -0.43), 0.17, 0.12)
-	_segment(a, a._tail, coat, Vector3(0, -0.24, -0.43), Vector3(0, -0.45, -0.91), 0.12, 0.055)
-	_segment(a, a._tail, coat, Vector3(0, -0.45, -0.91), Vector3(0, -0.47, -1.20), 0.055, 0.009)
+	_sweep(a._tail, "TailCoat", [[Vector3(0,0.07,0.14), Vector2(0.13,0.15)],
+		[Vector3.ZERO, Vector2(0.17,0.18)], [Vector3(0,-0.24,-0.43), Vector2(0.115,0.12)],
+		[Vector3(0,-0.45,-0.91), Vector2(0.055,0.055)],
+		[Vector3(0,-0.47,-1.20), Vector2(0.004,0.004)]], coat, light)
 	_face(a, m, Vector3(0, 1.22, 0.13), Vector3(0, 0.23, 0.04), 10, -5)
 	_oval(a, a._neck, coat, Vector3(0, 0.11, 0), Vector3(0.27, 0.39, 0.31))
 	_oval(a, a._head, coat, Vector3(0, 0.02, 0.05), Vector3(0.30, 0.31, 0.41))
@@ -240,8 +242,10 @@ static func _bear(a: Node3D, m: Node3D, coat: Material, light: Material, dark: M
 	_oval(a, a._tail, coat, Vector3(0, -0.035, -0.03), Vector3(0.18, 0.15, 0.18))
 	_face(a, m, Vector3(0, 0.86, 0.46), Vector3(0, 0.07, 0.28), 8, -8)
 	_oval(a, a._neck, coat, Vector3(0, 0.02, 0.12), Vector3(0.67, 0.56, 0.47))
-	_oval(a, a._head, coat, Vector3(0, 0.02, 0.06), Vector3(0.54, 0.49, 0.56))
-	_oval(a, a._head, light, Vector3(0, -0.095, 0.31), Vector3(0.38, 0.28, 0.38))
+	_sweep(a._head, "BearFace", [[Vector3(0,0,-0.21), Vector2(0.02,0.03)],
+		[Vector3(0,0.02,-0.09), Vector2(0.235,0.20)], [Vector3(0,0.02,0.08), Vector2(0.28,0.245)],
+		[Vector3(0,0,0.21), Vector2(0.225,0.195)], [Vector3(0,-0.055,0.32), Vector2(0.17,0.135)],
+		[Vector3(0,-0.07,0.43), Vector2(0.125,0.11)], [Vector3(0,-0.06,0.50), Vector2(0.035,0.045)]], coat, light)
 	_oval(a, a._head, dark, Vector3(0, -0.035, 0.48), Vector3(0.23, 0.15, 0.10))
 	_eyes(a, a._head, Vector3(0.19, 0.10, 0.23), 0.035, dark)
 	for side: float in [-1.0, 1.0]:
