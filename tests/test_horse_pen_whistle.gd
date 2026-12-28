@@ -38,7 +38,10 @@ func _initialize() -> void:
 	for species in ["horse", "dog", "cow"]:
 		var animal = scene.instantiate()
 		animal.species = species
-		animal.position = origin + Vector3(0, 1, 26)
+		# Même trajet de 26 m pour le cheval, sans superposition ni départ sous la pente.
+		var start := origin + Vector3(float(animals.size()) * 3.0, 0, 26)
+		start.y = float(world.get_node("Landscape").call("visual_terrain_height_at", start.x, start.z)) + 0.8
+		animal.position = start
 		world.add_child(animal)
 		await process_frame
 		animal.tame()

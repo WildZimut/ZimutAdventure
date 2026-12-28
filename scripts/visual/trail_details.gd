@@ -12,7 +12,11 @@ static func _bind(skin: Skin, suffix: String) -> int:
 static func sculpt(arr: Array, part: String, skin: Skin) -> void:
 	if skin == null or arr[Mesh.ARRAY_INDEX] == null:
 		return
-	if part == "Shoes":
+	if part in ["Tunic", "Female_Dress_Sleeves"]:
+		_elbows(arr,skin)
+	if part == "Body_Hands":
+		_hands(arr, skin)
+	elif part == "Shoes":
 		_shoes(arr, skin)
 	elif part in CAPS:
 		_fringe(arr, skin, part)
@@ -99,3 +103,56 @@ static func _fringe(arr: Array, skin: Skin, part: String) -> void:
 			var tone := 0.78 + 0.33 * sin(t * PI) + spec.x
 			_ring(arr,center,Vector3.RIGHT * width,Vector3.BACK * width * 0.63,
 				Color(tone,tone,tone),head,j>0,8)
+
+# Paumes, doigts fléchis et pouces opposés. Les os de prise restent à leur place.
+static func _hands(arr: Array, skin: Skin) -> void:
+	var left := _bind(skin, "LeftHand")
+	var right := _bind(skin, "RightHand")
+	if left < 0 or right < 0:
+		return
+	for slot in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_COLOR, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS, Mesh.ARRAY_INDEX]:
+		arr[slot].clear()
+	for bone: int in [left, right]:
+		var origin := skin.get_bind_pose(bone).affine_inverse().origin
+		var side := signf(origin.x)
+		var unit := absf(origin.x) / 0.55
+		var palm := [Vector3(-0.027,0.034,0.035),Vector3(0.027,0.036,0.045),
+			Vector3(0.065,0.033,0.05),Vector3(0.093,0.026,0.044),Vector3(0.102,0.001,0.001)]
+		for j in palm.size():
+			var section: Vector3 = palm[j]
+			var center := origin + Vector3(side * section.x, -0.005, 0) * unit
+			_ring(arr,center,Vector3.UP * section.y * unit,Vector3.BACK * side * section.z * unit,
+				Color(0.98,0.92,0.88),bone,j>0,12)
+		for digit in 5:
+			var length: float = [0.062,0.076,0.071,0.056,0.055][digit]
+			for j in 6:
+				var t := float(j) / 5.0
+				var radius := (0.015 if digit == 4 else 0.0118) * (1.0 - 0.23 * t - 0.75 * pow(t,8))
+				var p := Vector3(0.077 + length * t, -0.004 - 0.029 * t*t, 0.033 - 0.022 * digit)
+				if digit == 4:
+					p = Vector3(0.03 + length * t, -0.012 - 0.029 * t, 0.029 + 0.027 * sin(t*2.1))
+				p.x *= side
+				var up := Vector3(side * t * 0.65, 1, 0).normalized()
+				_ring(arr,origin + p * unit,up * radius * unit,Vector3.BACK * side * radius * unit,
+					Color(1.0,0.93-0.045*t,0.89-0.04*t),bone,j>0,8)
+
+# Les deux bords du pli doivent suivre le même mélange bras/avant-bras.
+static func _elbows(arr: Array, skin: Skin) -> void:
+	for side in ["Left","Right"]:
+		var arm := _bind(skin,side + "Arm")
+		var forearm := _bind(skin,side + "ForeArm")
+		if arm < 0 or forearm < 0:
+			continue
+		var joint := skin.get_bind_pose(forearm).affine_inverse().origin
+		for i in arr[Mesh.ARRAY_VERTEX].size():
+			var p: Vector3 = arr[Mesh.ARRAY_VERTEX][i]
+			var along := (p.x - joint.x) * signf(joint.x)
+			if absf(along) > 0.095 or absf(p.y - joint.y) > 0.16:
+				continue
+			var w := smoothstep(-0.085,0.085,along)
+			arr[Mesh.ARRAY_BONES][4*i] = arm
+			arr[Mesh.ARRAY_BONES][4*i+1] = forearm
+			arr[Mesh.ARRAY_WEIGHTS][4*i] = 1.0 - w
+			arr[Mesh.ARRAY_WEIGHTS][4*i+1] = w
+			arr[Mesh.ARRAY_WEIGHTS][4*i+2] = 0.0
+			arr[Mesh.ARRAY_WEIGHTS][4*i+3] = 0.0

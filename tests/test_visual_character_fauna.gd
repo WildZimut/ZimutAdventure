@@ -55,6 +55,14 @@ func _init() -> void:
 				shared += 1
 				joined = joined and seam[v] == after[Mesh.ARRAY_VERTEX][i]
 		check(shared > 0 and joined, gender + " : couture du cou fermée")
+		var hands := hero.find_child("Body_Hands", true, false) as MeshInstance3D
+		var palms := hands.mesh.surface_get_arrays(0)
+		var aligned: bool = palms[Mesh.ARRAY_VERTEX].size() == 600
+		for i in palms[Mesh.ARRAY_VERTEX].size():
+			var side := "LeftHand" if palms[Mesh.ARRAY_VERTEX][i].x < 0 else "RightHand"
+			var joint := String(hands.skin.get_bind_name(palms[Mesh.ARRAY_BONES][i*4]))
+			aligned = aligned and joint.ends_with(side) and palms[Mesh.ARRAY_WEIGHTS][i*4] == 1.0
+		check(aligned, gender + " : doigts attachés à la bonne main")
 		var shoes := hero.find_child("Shoes", true, false) as MeshInstance3D
 		var shoe := shoes.mesh.surface_get_arrays(0)
 		var fits: bool = shoe[Mesh.ARRAY_VERTEX].size() == 772
