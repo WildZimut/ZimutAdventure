@@ -501,7 +501,7 @@ func _animate(delta: float) -> void:
 		_tail.rotation.y = sin(_anim_time * _tail_speed) * _tail_amp
 		_tail.rotation.x = lerpf(_tail.rotation.x, -0.5 if _fleeing else 0.0, minf(1.0, 6.0 * delta))
 	# Respiration : le torse se soulève très légèrement à l'arrêt.
-	_model.scale.y = lerpf(_model.scale.y, float(_config["scale"]) * (1.0 + 0.015 * sin(_anim_time * 2.2)), minf(1.0, 8.0 * delta))
+	_model.scale.y = lerpf(_model.scale.y, _model.scale.x * (1.0 + 0.015 * sin(_anim_time * 2.2)), minf(1.0, 8.0 * delta))
 	var horizontal := Vector2(velocity.x, velocity.z).length()
 	var moving := horizontal > 0.15
 	var rate := horizontal * (2.4 if _fleeing else 3.2) / maxf(0.5, float(_config["scale"]) + 0.3)

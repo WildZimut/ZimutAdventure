@@ -1,6 +1,6 @@
 class_name Npc
 extends Interactable
-## PNJ statique (GDD §4.6) : figure simple au camp de départ, interaction « Parler »
+## PNJ statique (GDD §4.6) : trappeur au camp de départ, interaction « Parler »
 ## qui ouvre le panneau de dialogue (HUD) avec éventuellement une quête offerte.
 ## En headless (sans HUD) : simple toast avec les répliques.
 
@@ -76,21 +76,44 @@ func _on_interact(_interactor: Node3D) -> void:
 
 # --- Modèle -------------------------------------------------------------------------
 
+var _figure: Node3D
+var _elapsed := 0.0
+
+func _process(delta: float) -> void:
+	if _figure == null:
+		return
+	_elapsed += delta
+	if _elapsed < 1.0 / 24.0:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and global_position.distance_squared_to(camera.global_position) < 625.0:
+		_figure.call("advance_poses", _elapsed)
+	_elapsed = 0.0
+
+func _build_trapper() -> bool:
+	var profile := CharacterProfile.default_for("male")
+	profile.hair_style = 1
+	profile.hair_color = 5
+	profile.beard = 3
+	profile.tunic = 2
+	profile.pants = 3
+	profile.skin = 2
+	_figure = Node3D.new()
+	_figure.set_script(load("res://scripts/player/glb_hero.gd"))
+	_figure.set("profile", profile)
+	_figure.name = "Trapper"
+	add_child(_figure)
+	if not _figure.call("load_model"):
+		_figure.free()
+		_figure = null
+		return false
+	_figure.rotation.y = PI # Le PNJ regarde vers -Z, le modèle vers +Z.
+	_figure.call("set_gear", ["gear_hide_boots", "armor_fur_cloak", "gear_straw_hat", "gear_leather_gloves"])
+	return true
+
 func _build() -> void:
-	var coat := StandardMaterial3D.new()
-	coat.albedo_color = Color(0.32, 0.24, 0.16)
-	coat.roughness = 0.9
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.85, 0.66, 0.5)
-	skin.roughness = 0.8
-	var hat := StandardMaterial3D.new()
-	hat.albedo_color = Color(0.25, 0.17, 0.1)
-	hat.roughness = 0.95
-	# Corps, tête, chapeau.
-	_capsule(Vector3(0.34, 0.85, 0.3), Vector3(0.0, 0.75, 0.0), coat)
-	_sphere(0.19, Vector3(0.0, 1.42, 0.0), skin)
-	_cylinder(0.34, 0.1, Vector3(0.0, 1.58, 0.0), hat)
-	_cylinder(0.16, 0.22, Vector3(0.0, 1.5, 0.0), hat)
+	if npc_id != "npc_trapper" or not _build_trapper():
+		_build_fallback()
 	# Nom au-dessus de la tête.
 	var label := Label3D.new()
 	label.text = tr(get_name_key())
@@ -119,6 +142,21 @@ func _build() -> void:
 	trigger.position = Vector3(0.0, 1.0, 0.0)
 	add_child(trigger)
 
+func _build_fallback() -> void:
+	var coat := StandardMaterial3D.new()
+	coat.albedo_color = Color(0.32, 0.24, 0.16)
+	coat.roughness = 0.9
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.85, 0.66, 0.5)
+	skin.roughness = 0.8
+	var hat := StandardMaterial3D.new()
+	hat.albedo_color = Color(0.25, 0.17, 0.1)
+	hat.roughness = 0.95
+	# Corps, tête, chapeau.
+	_capsule(Vector3(0.34, 0.85, 0.3), Vector3(0.0, 0.75, 0.0), coat)
+	_sphere(0.19, Vector3(0.0, 1.42, 0.0), skin)
+	_cylinder(0.34, 0.1, Vector3(0.0, 1.58, 0.0), hat)
+	_cylinder(0.16, 0.22, Vector3(0.0, 1.5, 0.0), hat)
 func _capsule(size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
 	var mesh := CapsuleMesh.new()
 	mesh.radius = size.x * 0.5

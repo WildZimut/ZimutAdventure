@@ -69,7 +69,7 @@ static func polish(source: Mesh, part: String, animal: bool = false, skin: Skin 
 	if source == null:
 		return null
 	var identity := source.resource_path if not source.resource_path.is_empty() else str(source.get_instance_id())
-	var cache_key := identity + ":" + ("animal" if animal else part)
+	var cache_key := identity + ":" + ("animal:" + part if animal else part)
 	if _meshes.has(cache_key):
 		return _meshes[cache_key]
 	var out := ArrayMesh.new()
@@ -239,6 +239,17 @@ static func _paint(q: Vector3, p: Vector3, n: Vector3, kind: String, part: Strin
 	if animal:
 		# Lavis doux sur le dos et les flancs ; keep contrast for hooves and eye markings.
 		shade = 0.86 + 0.12 * q.y + 0.045 * n.y + 0.035 * brush
+		if kind == "fur":
+			var mantle := smoothstep(0.42, 0.83, q.y + 0.055 * brush)
+			match part:
+				"wolf", "dog", "coyote", "dingo":
+					var depth := 0.22 if part in ["wolf", "coyote"] else 0.11
+					shade += 0.08 - depth * mantle
+				"deer", "horse":
+					var spots := sin(q.z * 62.0 + q.y * 11.0) * sin(q.y * 48.0 + brush)
+					shade += 0.15 * smoothstep(0.45, 0.96, spots) * absf(n.x) * mantle
+				"cow", "sheep":
+					shade += 0.055 * brush + 0.07 * (1.0 - mantle)
 		return Color(shade, shade * (0.97 + 0.03 * q.y), shade * (0.94 + 0.06 * q.y), 1.0)
 	if kind == "skin":
 		var color := Color(0.88 + 0.12 * q.y, 0.85 + 0.13 * q.y, 0.84 + 0.14 * q.y)
@@ -258,5 +269,6 @@ static func _paint(q: Vector3, p: Vector3, n: Vector3, kind: String, part: Strin
 				shade -= 0.13 * (1.0 - smoothstep(0.0, 0.09, q.y))
 			# Lavis au niveau de la couture centrale du devant, très léger.
 			if q.z > 0.65 and part != "Female_Dress_Skirt":
-				shade -= 0.065 * (1.0 - smoothstep(0.0, 0.055, absf(q.x - 0.5)))
+				var fold := q.x - 0.37 - 0.29 * q.y
+				shade -= 0.16 * (1.0 - smoothstep(0.01, 0.09, absf(fold)))
 	return Color(shade, shade * 0.98, shade * 0.95, 1.0)

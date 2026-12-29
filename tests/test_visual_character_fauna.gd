@@ -18,6 +18,18 @@ func make_hero(gender: String) -> Node3D:
 
 func _init() -> void:
 	await process_frame
+	var trapper = load("res://scripts/interaction/npc.gd").create("npc_trapper")
+	root.add_child(trapper)
+	check(trapper.find_child("Body_Head", true, false) != null, "Trappeur GLB")
+	check(trapper.get_quest() == "quest_trapper", "Quête du trappeur")
+	trapper.free()
+	var hen = load("res://scenes/world/domestic_animal.tscn").instantiate()
+	hen.species = "chicken"
+	root.add_child(hen)
+	for frame in 30:
+		hen._animate(0.1)
+	check(absf(hen._model.scale.y / hen._model.scale.x - 1.0) < 0.02, "Respiration poule")
+	hen.free()
 	for gender in ["male", "female"]:
 		var hero := make_hero(gender)
 		var other := make_hero(gender)

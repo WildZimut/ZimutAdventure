@@ -284,6 +284,9 @@ func _pose(chop: float) -> void:
 	var knee_amp := lerpf(0.75, 1.5, run) * w
 	var arm_amp := lerpf(0.5, 0.95, run) * w
 	var breathe := sin(_time * 1.9) * (1.0 - w)
+	# Déhanché au repos, sans modifier la visée ni les actions.
+	var rest := (1.0 - w) * (1.0 - _ride_w) * (1.0 - _air_w) * (1.0 - _aim_w) if chop < 0.0 else 0.0
+	var shift := rest * (0.7 + 0.3 * sin(_time * 0.76))
 	# Pose de base : le GLB est en T, on baisse les bras.
 	for side in ["Left", "Right"]:
 		var out := 1.0 if side == "Left" else -1.0
@@ -295,6 +298,7 @@ func _pose(chop: float) -> void:
 		hips_pose.origin.y -= (0.035 + 0.03 * run) * absf(s) * w + _ride_w * 0.18
 		# Transfert de poids discret sur le pied d'appui, atténué en selle et en l'air.
 		hips_pose.origin.x += c * 0.025 * w * (1.0 - _air_w) * (1.0 - _ride_w)
+		hips_pose.origin.x += 0.014 * shift
 		skeleton.set_bone_global_pose(hips_id, hips_pose)
 	_layer._turn(skeleton, "Hips", Vector3.UP, -s * 0.1 * w)
 	var lean := lerpf(0.0, 0.3, run) * w
@@ -302,6 +306,9 @@ func _pose(chop: float) -> void:
 		_layer._turn(skeleton, spine, Vector3.RIGHT, lean / 3.0)
 		_layer._turn(skeleton, spine, Vector3.UP, s * 0.14 * w / 3.0)
 	_layer._turn(skeleton, "Head", Vector3.RIGHT, -lean * 0.6)
+	_layer._turn(skeleton, "Spine1", Vector3.BACK, 0.033 * shift)
+	_layer._turn(skeleton, "Head", Vector3.UP, 0.08 * rest * sin(_time * 0.83))
+	_layer._turn(skeleton, "RightForeArm", Vector3.RIGHT, -0.12 * shift)
 	# Jambes.
 	for side in ["Left", "Right"]:
 		var sign_side := 1.0 if side == "Left" else -1.0
