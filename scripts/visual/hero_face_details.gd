@@ -41,11 +41,11 @@ static func create(original_eyes: Mesh, head: Mesh) -> Mesh:
 			var center := Vector2(side * center_x, center_y)
 			match layer:
 				0:
-					_patch(tool, arr, center, center, Vector2(0.019, 0.0095) * ratio, ratio, 0.0016, true)
+					_patch(tool, arr, center, center, Vector2(0.021, 0.0105) * ratio, ratio, 0.0016, true)
 				1:
-					_patch(tool, arr, center, center + Vector2(0.0, 0.0007) * ratio, Vector2(0.0080, 0.0085) * ratio, ratio, 0.0026)
+					_patch(tool, arr, center, center + Vector2(0.0, 0.0007) * ratio, Vector2(0.009, 0.0093) * ratio, ratio, 0.0026)
 				2:
-					_patch(tool, arr, center, center + Vector2(0.0, 0.0007) * ratio, Vector2(0.0044, 0.0058) * ratio, ratio, 0.0035)
+					_patch(tool, arr, center, center + Vector2(0.0, 0.0007) * ratio, Vector2(0.005, 0.0061) * ratio, ratio, 0.0035)
 				3:
 					_patch(tool, arr, center, center + Vector2(-0.0027, 0.0032) * ratio, Vector2(0.0016, 0.0016) * ratio, ratio, 0.0044)
 				4:
@@ -63,7 +63,7 @@ static func create(original_eyes: Mesh, head: Mesh) -> Mesh:
 			var v := vertices[i]
 			if layer < 4:
 				# L'iris devient un trait arqué, les autres couches se replient derrière lui.
-				var u := (absf(v.x) - center_x) / (0.019 * ratio)
+				var u := (absf(v.x) - center_x) / (0.021 * ratio)
 				var y := center_y + ratio * (0.003 * u * u - 0.002)
 				v.y = y + (v.y - center_y) * (0.14 if layer == 0 else 0.045)
 				if layer == 1:
@@ -97,7 +97,7 @@ static func _patch(tool: SurfaceTool, arr: Array, eye: Vector2, center: Vector2,
 				xy.y += (0.0025 * (1.0 - pow(offset.x * radius, 2.0)) - 0.0025 * offset.x * radius * brow) * ratio
 			var sample := _project(arr, xy)
 			# Dôme commun aux couches de l'œil, pas de décalage entre iris et pupille.
-			var relative := (xy - eye) / (Vector2(0.019, 0.0095) * ratio)
+			var relative := (xy - eye) / (Vector2(0.021, 0.0105) * ratio)
 			var dome := 0.0033 * maxf(0.0, 1.0 - relative.length_squared()) * ratio if brow == 0.0 else 0.0
 			sample["p"] += Vector3(0, 0, lift * ratio + dome)
 			samples.append(sample)

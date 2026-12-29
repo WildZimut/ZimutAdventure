@@ -167,7 +167,11 @@ func _initialize() -> void:
 	dog.interact_with(player)
 	dog.interact_with(player)
 	_check(dog.following, "ordre : suivre (après la garde)")
-	dog.global_position = player.global_position + Vector3(12, 0, 0)
+	# Sur la pente, l’altitude du joueur peut être sous le sol à douze mètres.
+	var start := player.global_position + Vector3(12, 0, 0)
+	start.y = float(world.get_node("Landscape").call("terrain_height_at", start.x, start.z)) + 0.6
+	dog.global_position = start
+	dog.velocity = Vector3.ZERO
 	for i in 120:
 		await physics_frame
 	_check(dog.global_position.distance_to(player.global_position) < 11.0, "le chien se rapproche du joueur")
