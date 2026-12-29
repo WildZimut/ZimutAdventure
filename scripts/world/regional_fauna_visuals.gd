@@ -93,6 +93,10 @@ static func _sweep(parent: Node3D, name: String, sections: Array, coat: Material
 			else:
 				color = base.lerp(underside, 0.20 * float(j) / float(steps))
 			color *= Color(0.94 + 0.06 * maxf(0.0, radial.y), 0.94 + 0.06 * maxf(0.0, radial.y), 0.94 + 0.06 * maxf(0.0, radial.y))
+			var streak := sin(pt.x * 39.0 + pt.z * 23.0 + pt.y * 14.0)
+			color *= Color(1.0, 0.97, 0.92).lerp(Color.WHITE, 0.5 + radial.y * 0.5)
+			color *= 0.96 + 0.04 * streak
+			color.a = 1.0
 			ring.append({"p": pt, "color": color, "radial": radial})
 		rings.append(ring)
 	for j in range(steps + 1):

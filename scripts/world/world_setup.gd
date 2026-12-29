@@ -108,7 +108,7 @@ func _place_npc(root: Node, landscape: Node3D, base: Vector3) -> void:
 	var npc := Npc.create("npc_trapper")
 	root.add_child(npc)
 	var npc_pos := base + Vector3(-3.0, 0.0, 6.0)
-	npc.global_position = Vector3(npc_pos.x, landscape.terrain_height_at(npc_pos.x, npc_pos.z), npc_pos.z)
+	npc.global_position = Vector3(npc_pos.x, landscape.visual_terrain_height_at(npc_pos.x, npc_pos.z), npc_pos.z)
 	npc.look_at(Vector3(base.x, npc.global_position.y, base.z), Vector3.UP)
 
 ## Distances autour du départ essayées pour le comptoir.

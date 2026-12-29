@@ -96,7 +96,8 @@ static func _fringe(arr: Array, skin: Skin, part: String) -> void:
 		for j in 7:
 			var t := float(j) / 6.0
 			var x := flip * lerpf(spec.x,spec.y,smoothstep(0.0,1.0,t))
-			var y := lerpf(0.174,spec.z,t)
+			x += flip * 0.012 * sin(t * PI) * cos(spec.x * 30.0)
+			var y := lerpf(0.174, spec.z + 0.009 * sin(spec.x * 77.0), t)
 			var z := 0.026 + 0.089 * sin(t * 1.94) - 0.046 * pow(x / 0.105,2)
 			var center := origin + Vector3(x,y,z) * scale_y
 			var width := spec.w * scale_y * (1.0 - pow(t,2)) * (0.22 + 1.04 * sin(t * PI))

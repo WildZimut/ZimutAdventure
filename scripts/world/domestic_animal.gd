@@ -868,7 +868,9 @@ func _decorate() -> void:
 		"goat":
 			var horn := _material(Color(0.25, 0.2, 0.16))
 			for side in [-1.0, 1.0]:
-				_add_mesh(_head, _cone(0.025, 0.24), horn, Vector3(0.06 * side, 0.2, -0.05), Vector3(-35.0, 0.0, -12.0 * side))
+				_add_mesh(_head, _cylinder(0.022, 0.039, 0.15), horn, Vector3(0.06 * side, 0.17, -0.03), Vector3(-25, 0, -12 * side))
+				_add_mesh(_head, _cone(0.023, 0.14), horn, Vector3(0.083 * side, 0.269, -0.115), Vector3(-56, 0, -12 * side))
+				_add_mesh(_head, _sphere(0.026), dark, Vector3(0.068 * side, 0.05, 0.11), Vector3(25, 0, 0), Vector3(0.8, 1.8, 0.8))
 			_add_mesh(_head, _cone(0.03, 0.12), _material(Color(0.88, 0.84, 0.76)), Vector3(0.0, -0.1, 0.18), Vector3(160.0, 0.0, 0.0))
 		"horse":
 			var mane := _material(Color(0.12, 0.08, 0.05))
@@ -888,6 +890,8 @@ func _build_chicken() -> void:
 	_model = Node3D.new()
 	_model.name = "Model"
 	_model.scale = Vector3.ONE * s * 2.2
+	_scenic_neck_rest = 20.0
+	_scenic_head_rest = -20.0
 	add_child(_model)
 	_add_mesh(_model, _sphere(0.28), white, Vector3(0.0, 0.52, 0.0), Vector3.ZERO, Vector3(0.85, 0.95, 1.25))
 	_add_mesh(_model, _sphere(0.14), white, Vector3(0.0, 0.72, -0.3), Vector3(-30.0, 0.0, 0.0), Vector3(0.5, 1.4, 1.0))
@@ -905,6 +909,13 @@ func _build_chicken() -> void:
 	_add_mesh(_head, _sphere(0.04), red, Vector3(0.0, 0.09, 0.03), Vector3.ZERO, Vector3(0.4, 1.0, 1.2))
 	_add_mesh(_head, _sphere(0.02), dark, Vector3(0.06, 0.02, 0.07), Vector3.ZERO)
 	_add_mesh(_head, _sphere(0.02), dark, Vector3(-0.06, 0.02, 0.07), Vector3.ZERO)
+	_add_mesh(_head, _sphere(0.028), red, Vector3(0, -0.066, 0.101), Vector3.ZERO, Vector3(0.7, 1.5, 0.9))
+	var feather := _material(Color(0.73, 0.56, 0.39))
+	for side in [-1, 1]:
+		_add_mesh(_model, _sphere(0.16), feather, Vector3(0.19 * side, 0.53, -0.04), Vector3(-17, 0, 0), Vector3(0.49, 0.88, 1.54))
+		for row in 3:
+			_add_mesh(_model, _sphere(0.074), white, Vector3(0.23 * side, 0.46 + row * 0.06, -0.1 + row * 0.03), Vector3(-18, 0, 0), Vector3(0.6, 0.72, 2.45))
+		_add_mesh(_model, _sphere(0.067), feather, Vector3(0.08 * side, 0.71, -0.31), Vector3(-41, 0, -20 * side), Vector3(0.78, 2.9, 0.88))
 	for x in [-0.09, 0.09]:
 		var hip := Node3D.new()
 		hip.position = Vector3(x, 0.3, 0.0)
