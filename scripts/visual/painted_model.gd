@@ -91,25 +91,13 @@ static func polish(source: Mesh, part: String, animal: bool = false, skin: Skin 
 		if not animal and part in ["Face_Nose", "Face_Mouth"]:
 			points = _refine_face(points, bounds, part)
 			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
-		# La tunique source remonte dans le menton. Dégager le cou en gardant
-		# les coutures des manches, puis laisser du volume au col de fourrure.
-		if not animal and part in ["Tunic", "Female_Dress_Bodice", "Female_Dress_Skirt", "Fur_Cape_Collar"]:
+		# La V6 contient directement la coupe et les plis de la tenue.
+		if part == "Fur_Cape_Collar":
 			for i in points.size():
-				var v := points[i]
-				match part:
-					"Tunic", "Female_Dress_Bodice":
-						var neck := 1.415 if part == "Tunic" else 1.335
-						var center := 1.0 - smoothstep(0.13, 0.235, absf(v.x))
-						v.y -= maxf(0.0, v.y - neck) * 0.51 * center
-						v.z *= 1.0 - center * 0.12
-					"Female_Dress_Skirt":
-						v.x *= 0.84 + 0.16 * smoothstep(0.55, 1.02, v.y)
-					"Fur_Cape_Collar":
-						v.z = v.z * 1.32 - 0.006
-						v.x *= 1.12
-				points[i] = v
+				points[i].z = points[i].z * 1.32 - 0.006
+				points[i].x *= 1.12
 			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
-		if not animal and part in ["Tunic", "Female_Dress_Skirt", "Female_Dress_Bodice", "Fur_Cape", "Fur_Cape_Sides"]:
+		if not animal and part in ["Fur_Cape", "Fur_Cape_Sides"]:
 			for i in points.size():
 				var v := points[i]
 				var h := (v.y - bounds.position.y) / maxf(bounds.size.y, 0.001)
@@ -129,24 +117,6 @@ static func polish(source: Mesh, part: String, animal: bool = false, skin: Skin 
 				var jaw := (1.0 - smoothstep(1.504323,1.6077,y)) * smoothstep(1.455,1.504,y)
 				points[i].x *= 1.0 - 0.21 * jaw
 			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
-		# La tête et le cou gardent leurs points communs, même sur les profils courts.
-		if part in ["Tunic", "Female_Dress_Bodice", "Female_Dress_Sleeves", "Female_Dress_Skirt"]:
-			var feminine := part.begins_with("Female")
-			var unit := 0.943 if feminine else 1.0
-			for i in points.size():
-				var p := points[i]
-				var x := absf(p.x) / (0.92 if feminine else 1.0)
-				var h := p.y / unit
-				var waist := exp(-pow((h - 1.075) / 0.115, 2.0))
-				var sleeve := smoothstep(0.155, 0.26, x) * smoothstep(1.12, 1.24, h)
-				var shoulder := exp(-pow((x - 0.215) / 0.088, 2.0)) * smoothstep(1.27,1.42,h)
-				var cuff := smoothstep(0.49,0.55,x)
-				var taper := 1.0 - sleeve * (0.16 - 0.13 * cuff)
-				p.x *= 1.0 - waist * 0.095
-				p.z *= taper * (1.0 - waist * 0.08)
-				p.y = 1.3514 * unit + (p.y - 1.3514 * unit) * taper - 0.018 * shoulder
-				points[i] = p
-			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
 		if part == "Pants" or part == "High_Boots":
 			for i in points.size():
 				var v := points[i]
@@ -155,6 +125,11 @@ static func polish(source: Mesh, part: String, animal: bool = false, skin: Skin 
 				var factor := 1.0 - taper * (0.29 if part == "Pants" else 0.13)
 				points[i].x = axis + (v.x - axis) * factor
 				points[i].z *= factor
+				if part == "Pants":
+					# Rentrer la ceinture sous la tunique sans toucher aux genoux.
+					var inset := smoothstep(0.79, 0.88, v.y)
+					points[i].x *= 1.0 - 0.14 * inset
+					points[i].z *= 1.0 - 0.26 * inset
 			normals = _rebuild_normals(points, normals, arr[Mesh.ARRAY_INDEX])
 		var angle := 0.34 if kind == "skin" or animal else 0.56
 		normals = _soft_normals(points, normals, angle)
@@ -214,7 +189,7 @@ static func _refine_face(points: PackedVector3Array, bounds: AABB, part: String)
 		else:
 			p.x = center.x + (p.x - center.x) * 0.89
 			p.y = center.y + (p.y - center.y) * 0.34 + 0.003 * pow((p.x - center.x) / 0.028, 2)
-			p.z = bounds.position.z + (p.z - bounds.position.z) * 0.8
+			p.z = bounds.position.z + (p.z - bounds.position.z) * 0.8 + 0.0035
 		points[i] = p
 	return points
 
@@ -277,13 +252,6 @@ static func _paint(q: Vector3, p: Vector3, n: Vector3, kind: String, part: Strin
 		shade += 0.05 * sin(p.x * 32.0 + p.z * 27.0 + q.y * 6.0)
 	elif kind == "cloth":
 		shade += 0.035 * brush
-		if part in ["Tunic","Female_Dress_Bodice","Female_Dress_Sleeves","Female_Dress_Skirt"]:
-			var x := absf(p.x) / (0.92 if part.begins_with("Female") else 1.0)
-			var h := p.y / (0.943 if part.begins_with("Female") else 1.0)
-			var sash := absf(h - 1.082 - p.x * 0.085)
-			if sash < 0.045 or (x > 0.518 and h > 1.18):
-				return Color(0.49,0.37,0.31) if sash < 0.032 or x > 0.545 else Color(1.18,0.91,0.57)
-			shade -= 0.10 * smoothstep(0.15,0.23,x) * (1.0 - smoothstep(0.23,0.37,x))
 		# Bordure tissée au bas des vêtements, discrète même sur les couleurs claires.
 		if part == "Tunic" or part.contains("Skirt") or part.contains("Bodice"):
 			if q.y < 0.09:
